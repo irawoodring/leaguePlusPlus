@@ -2,7 +2,13 @@
 #define		__H__ENGINE__LEAGUE__
 
 #include <mutex>
+
+extern "C" {
+	#include <lua.h>
+}
+
 #include <SDL2/SDL.h>
+
 #include "common_data_structures.h"
 
 class Engine {
@@ -20,6 +26,7 @@ class Engine {
 		void shutdown();
 		SDL_Renderer* getRenderer();
 		static std::vector<SDL_Event> getEvents();
+		static lua_State* getLuaState();
 	private:
 		// Singleton instance
 		static Engine* instance;
@@ -27,6 +34,9 @@ class Engine {
 		// Can't safely make a Singleton with multiple threads without a lock
 		static std::mutex singleton_lock;
 		
+		// Shared LUA state
+		static lua_State* L;
+
 		// Keep track of per-frame events
 		static std::vector<SDL_Event> events;
 

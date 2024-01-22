@@ -3,6 +3,15 @@
 #include "LEAGUE/engine.h"
 #include "LEAGUE/defaults.h"
 
+// Mark these extern as they are C libraries,
+// and we don't want their names mangled (will make
+// it impossible to link).
+extern "C" {
+	#include <lua.h>
+	#include <lauxlib.h>
+	#include <lualib.h>
+}
+
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
 
@@ -10,6 +19,7 @@
 Engine* Engine::instance{nullptr};
 std::mutex Engine::singleton_lock;
 std::vector<SDL_Event> Engine::events;
+lua_State* Engine::L;
 
 // Constructor.
 Engine::Engine(){
@@ -74,6 +84,10 @@ bool Engine::setup(){
 	}
 	int flags = SDL_RENDERER_ACCELERATED;
 	renderer = SDL_CreateRenderer(window, -1, flags);
+
+	L = luaL_newstate();
+	luaL_openlibs(L);
+
 	return true;
 }
 
@@ -100,7 +114,7 @@ void Engine::core_loop(Scene& s){
 	long double delta = 0;
 	long previousTime = SDL_GetPerformanceCounter();
 	long currentTime = previousTime;
-	
+
 	while(running){
 		// Get events (note SDL2 won't draw a window if we don't at least
 		// check for the SDL_QUIT event).
@@ -145,7 +159,7 @@ void Engine::core_loop(Scene& s){
 		// down.  So we call SDL_Delay, and pass in the number of milliseconds we want to waste.
 		// SDL_Delay is only accurate to the millisecond level.  And, due to OS scheduling of processes
 		// can actually take longer than the time we pass.  But - it is usually good enough.
-		
+
 		// Store the last time value
 		previousTime = currentTime;
 		// Get the current time value
@@ -163,10 +177,15 @@ void Engine::core_loop(Scene& s){
 
 }
 
+lua_State* Engine::getLuaState(){
+	return L;
+}
+
 /**
  * Cleanup the memory we used.
  */
 void Engine::shutdown(){
+	lua_close(Engine::L);
 	SDL_DestroyWindow(window);
 	SDL_DestroyRenderer(renderer);
 	IMG_Quit();

@@ -19,6 +19,7 @@ class GameObject {
 		double getX();
 		double getY();
 		std::pair<double, double> getCoords();
+		//bool loadScript(const char* path);
 };
 
 /**

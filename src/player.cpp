@@ -1,10 +1,37 @@
 #include "player.h"
 #include "LEAGUE/engine.h"
-
+extern "C" {
+	#include <lua.h>
+        #include <lauxlib.h>
+        #include <lualib.h>
+}
 #include <iostream>
+#include <LuaBridge/LuaBridge.h>
+
+float Player::flip(float degrees){
+	std::cout << "Flipping " << degrees << std::endl;
+	return degrees;
+}
 
 Player::Player(){
-	loadImage("/Users/woodriir/Repos/LEAGUE/assets/cat.png");
+	x = 320;
+	y = 240;
+	x_vel = 0;
+	y_vel = 0;
+	loadImage("/Users/woodriir/Repos/leaguePlusPlus/assets/cat.png");
+	luabridge::getGlobalNamespace(Engine::getLuaState())
+		.beginClass<Player>("Player")
+			.addFunction("flip", &Player::flip)
+		.endClass();
+	luabridge::push(Engine::getLuaState(), this);
+	lua_setglobal(Engine::getLuaState(), "player");
+	std::cout << "Do something." << std::endl;
+	const char* luaCode = R"(
+				result = player:flip(90)
+				print("Result: ", result);
+	)";
+	
+	luaL_dostring(Engine::getLuaState(), luaCode);	
 }
 
 Player::~Player(){
@@ -17,19 +44,33 @@ void Player::update(double delta){
 		if(event.type == SDL_KEYDOWN){
 			switch(event.key.keysym.sym){
 				case SDLK_w:
-					y = y - 250 * delta;
+					y_vel -= 1;
 					break;
 				case SDLK_s:
-					y = y + 250 * delta;
+					y_vel = y_vel + 1;
 					break;
 				case SDLK_a:
-					x = x - 250 * delta;
+					x_vel = x_vel - 1;
 					break;
 				case SDLK_d:
-					x = x + 250 * delta;
+					x_vel = x_vel + 1;
+			}
+			if(x_vel > 5){
+				x_vel = 5;
+			}
+			if(y_vel > 5){
+				y_vel = 5;
+			}
+			if(y_vel < -5){
+				y_vel = -5;
+			}
+			if(x_vel < -5){
+				x_vel = -5;
 			}
 		}
 	}
+	x = x + (x_vel * 100) * delta;
+	y = y + (y_vel * 100) * delta; 
 }
 
 void Player::draw(SDL_Renderer* renderer){
