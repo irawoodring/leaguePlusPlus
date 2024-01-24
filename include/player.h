@@ -9,6 +9,11 @@ class Player : public Drawable, public Updateable {
 		~Player();
 		void draw(SDL_Renderer* renderer) override;
 		void update(double delta) override;
+		float flip(float);
+
+	private:
+		int x_vel;
+		int y_vel;
 };
 
 
