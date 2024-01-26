@@ -2,7 +2,7 @@
 CXX := g++
 # Compiler flags
 CXXFLAGS := --std=c++11 -Wall -I./include
-LDFLAGS :=-L./lib  -lm -lSDL2 -lSDL2_image -llua
+LDFLAGS :=-L./lib  -lm -lSDL2 -lSDL2_image -llua -msse4.1
 
 # Directories
 SRC_DIR := ./src
