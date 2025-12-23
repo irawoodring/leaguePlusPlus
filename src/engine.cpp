@@ -84,10 +84,12 @@ bool Engine::init_shaders(){
 		"uniform mat4 uModel;\n"
 		"uniform mat4 uView;\n"
 		"uniform mat4 uProjection;\n"
+		"uniform vec4 uColor;\n"
 
 		// Outputs to fragment shader (optional)
 		"out vec3 FragNormal;\n"
 		"out vec2 FragUV;\n"
+		"out vec4 FragColor;\n"
 
 		"void main()\n"
 		"{\n"
@@ -97,13 +99,15 @@ bool Engine::init_shaders(){
 		// Pass normal and UV to fragment shader
 		"    FragNormal = aNormal;\n"
 		"    FragUV = aUV;\n"
+		"	 FragColor = uColor;"
 		"}";
 
 	const char *fragmentShaderSource =
 		"#version 330 core\n"
+		"uniform vec4 uColor;\n"
 		"out vec4 FragColor;\n"
 		"void main() {\n"
-		"   FragColor = vec4(1.0, 0.5, 0.2, 1.0);\n"
+		"   FragColor = uColor;\n"
 		"}\n";
 
 	// Compile vertex shader
@@ -166,7 +170,15 @@ void Engine::update(float deltaTime){
 void Engine::render(GameObject& obj){
 	glUseProgram(shaderProgram);
 
-	glm::mat4 model = glm::mat4(1.0f);
+	// Assume shaderProgram is your linked shader program
+	GLint colorLoc = glGetUniformLocation(shaderProgram, "uColor");
+	if (colorLoc == -1) {
+    	std::cerr << "Could not find uniform 'uColor'" << std::endl;
+	}
+	glUniform4f(colorLoc, obj.mesh.color.r, obj.mesh.color.g, obj.mesh.color.b, 1.0f);	
+	//glm::mat4 model = glm::mat4(1.0f);
+	//model = glm::translate(model, meshPos);
+	glm::mat4 model = obj.transform;
 	glm::mat4 view = glm::lookAt(cameraPos, cameraTarget, cameraUp);
 	glm::mat4 projection = glm::perspective(glm::radians(60.0f),
 			Constants::WINDOW_WIDTH / float(Constants::WINDOW_HEIGHT),
@@ -176,7 +188,6 @@ void Engine::render(GameObject& obj){
 	glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "uView"), 1, GL_FALSE, glm::value_ptr(view));
 	glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "uProjection"), 1, GL_FALSE, glm::value_ptr(projection));
 
-	glUseProgram(shaderProgram);
 	glBindVertexArray(obj.mesh.VAO);
 	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(obj.mesh.indices.size()), GL_UNSIGNED_INT, 0);
 	glBindVertexArray(0);
@@ -258,7 +269,6 @@ GameObject Engine::loadOBJ(const std::string& path) {
 	setupMesh(tmp); 
 	return tmp; 
 }
-
 
 void Engine::add_updateable(GameObject obj){
 	updateables.push_back(obj);

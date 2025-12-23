@@ -11,12 +11,13 @@ struct Vertex {
 
 struct Mesh {
     public:
-    std::vector<Vertex> vertices;
-    std::vector<uint32_t> indices;
+        std::vector<Vertex> vertices;
+        std::vector<uint32_t> indices;
+        glm::vec4 color;    // Making the entire mesh one color for now.
 
-    GLuint VAO = 0;
-    GLuint VBO = 0;
-    GLuint EBO = 0;
+        GLuint VAO = 0;
+        GLuint VBO = 0;
+        GLuint EBO = 0;
 };
 
 
@@ -35,7 +36,7 @@ class IDrawable {
 
 class GameObject {
     public:
-        glm::mat4 transform;
+        glm::mat4 transform = glm::mat4(1.0f);
         Mesh mesh;
 };
 
