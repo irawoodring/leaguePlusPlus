@@ -22,34 +22,50 @@ struct Mesh {
 
 
 class IUpdateable {
-    public:
-        virtual void update(float delta_time) = 0;
-        virtual ~IUpdateable() = default;
+public:
+    virtual void update(float dt) = 0;
+    virtual ~IUpdateable() = default;
 };
 
 class IDrawable {
-    public:
-        virtual void draw() = 0;
-        virtual ~IDrawable() = default;
-        
+public:
+    virtual void draw() = 0;
+    virtual ~IDrawable() = default;
 };
 
-class GameObject {
+class Component {
+public:
+    virtual ~Component() = default;
+};
+
+class UpdateComponent : public Component, public IUpdateable {
+    void update(float dt) override { /* ... */ }
+};
+
+class DrawComponent : public Component, public IDrawable {
     public:
         glm::mat4 transform = glm::mat4(1.0f);
         Mesh mesh;
+
+    void draw() override { /* ... */ }
 };
 
-class UGameObject: public GameObject, public IUpdateable {
+class GameObject {
+public:
+    template<typename T>
+    T* get() {
+        for (auto& c : components)
+            if (auto p = dynamic_cast<T*>(c.get()))
+                return p;
+        return nullptr;
+    }
 
-};
+    void add(std::unique_ptr<Component> c) {
+        components.push_back(std::move(c));
+    }
 
-class DGameObject: public GameObject, public IDrawable {
-    
-};
-
-class DUGameObject: public GameObject, public IDrawable, public IUpdateable {
-
+private:
+    std::vector<std::unique_ptr<Component>> components;
 };
 
 #endif

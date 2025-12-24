@@ -125,11 +125,9 @@ bool Engine::init_shaders(){
 	glAttachShader(shaderProgram, vertexShader);
 	glAttachShader(shaderProgram, fragmentShader);
 	glLinkProgram(shaderProgram);
-	glm::vec3 cameraPos   = glm::vec3(0.0f, 0.0f, 3.0f);  // Camera is 3 units back along Z
-	glm::vec3 cameraTarget= glm::vec3(0.0f, 0.0f, 0.0f);  // Looking at origin
-	glm::vec3 up          = glm::vec3(0.0f, 1.0f, 0.0f);  // Up is +Y
-	glDeleteShader(vertexShader);
-	glDeleteShader(fragmentShader);
+
+	//glDeleteShader(vertexShader);
+	//glDeleteShader(fragmentShader);
 
 	return true;
 }
@@ -156,9 +154,18 @@ void Engine::run() {
 		update(deltaTime);
 		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-		for(auto& obj : drawables){
+		
+		for (auto obj : gameObjects) {
+			//if (auto u = obj->get<IUpdateable>())
+			//	u->update(dt);
+
+			//if (auto d = obj->get<IDrawable>())
+			//	d->draw();
+
 			render(obj);
 		}
+
+
 		SDL_GL_SwapWindow(window);
 	}
 }
@@ -167,18 +174,18 @@ void Engine::update(float deltaTime){
 
 }
 
-void Engine::render(GameObject& obj){
+void Engine::render(GameObject* obj){
 	glUseProgram(shaderProgram);
-
 	// Assume shaderProgram is your linked shader program
 	GLint colorLoc = glGetUniformLocation(shaderProgram, "uColor");
 	if (colorLoc == -1) {
     	std::cerr << "Could not find uniform 'uColor'" << std::endl;
 	}
-	glUniform4f(colorLoc, obj.mesh.color.r, obj.mesh.color.g, obj.mesh.color.b, 1.0f);	
+
+	glUniform4f(colorLoc, obj->get<DrawComponent>()->mesh.color.r, obj->get<DrawComponent>()->mesh.color.g, obj->get<DrawComponent>()->mesh.color.b, 1.0f);	
 	//glm::mat4 model = glm::mat4(1.0f);
 	//model = glm::translate(model, meshPos);
-	glm::mat4 model = obj.transform;
+	glm::mat4 model = obj->get<DrawComponent>()->transform;
 	glm::mat4 view = glm::lookAt(cameraPos, cameraTarget, cameraUp);
 	glm::mat4 projection = glm::perspective(glm::radians(60.0f),
 			Constants::WINDOW_WIDTH / float(Constants::WINDOW_HEIGHT),
@@ -188,8 +195,8 @@ void Engine::render(GameObject& obj){
 	glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "uView"), 1, GL_FALSE, glm::value_ptr(view));
 	glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "uProjection"), 1, GL_FALSE, glm::value_ptr(projection));
 
-	glBindVertexArray(obj.mesh.VAO);
-	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(obj.mesh.indices.size()), GL_UNSIGNED_INT, 0);
+	glBindVertexArray(obj->get<DrawComponent>()->mesh.VAO);
+	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(obj->get<DrawComponent>()->mesh.indices.size()), GL_UNSIGNED_INT, 0);
 	glBindVertexArray(0);
 }
 
@@ -243,8 +250,9 @@ void Engine::processInput() {
 	}
 }
 
-GameObject Engine::loadOBJ(const std::string& path) { 
-	GameObject tmp; 
+GameObject* Engine::loadOBJ(const std::string& path) { 
+	GameObject* tmp = new GameObject();
+	tmp->add(std::make_unique<DrawComponent>());
 	tinyobj::attrib_t attrib; 
 	std::vector<tinyobj::shape_t> shapes; 
 	std::vector<tinyobj::material_t> materials; 
@@ -262,39 +270,35 @@ GameObject Engine::loadOBJ(const std::string& path) {
 			} 
 			if (idx.texcoord_index >= 0) { v.texcoord = { attrib.texcoords[2 * idx.texcoord_index + 0], attrib.texcoords[2 * idx.texcoord_index + 1] };
 			} 
-			tmp.mesh.indices.push_back( static_cast<uint32_t>(tmp.mesh.vertices.size()) ); 
-			tmp.mesh.vertices.push_back(v); 
+			tmp->get<DrawComponent>()->mesh.indices.push_back( static_cast<uint32_t>(tmp->get<DrawComponent>()->mesh.vertices.size()) ); 
+			tmp->get<DrawComponent>()->mesh.vertices.push_back(v); 
 		} 
 	} 
 	setupMesh(tmp); 
 	return tmp; 
 }
 
-void Engine::add_updateable(GameObject obj){
-	updateables.push_back(obj);
+void Engine::add_game_object(GameObject* obj){
+	gameObjects.push_back(obj);
 }
 
-void Engine::add_drawable(GameObject obj){
-	drawables.push_back(obj);
-}
+bool Engine::setupMesh(GameObject* obj) {
+	glGenVertexArrays(1, &(obj->get<DrawComponent>()->mesh.VAO));
+	glGenBuffers(1, &(obj->get<DrawComponent>()->mesh.VBO));
+	glGenBuffers(1, &(obj->get<DrawComponent>()->mesh.EBO));
 
-bool Engine::setupMesh(GameObject& obj) {
-	glGenVertexArrays(1, &(obj.mesh.VAO));
-	glGenBuffers(1, &(obj.mesh.VBO));
-	glGenBuffers(1, &(obj.mesh.EBO));
+	glBindVertexArray(obj->get<DrawComponent>()->mesh.VAO);
 
-	glBindVertexArray(obj.mesh.VAO);
-
-	glBindBuffer(GL_ARRAY_BUFFER, obj.mesh.VBO);
+	glBindBuffer(GL_ARRAY_BUFFER, obj->get<DrawComponent>()->mesh.VBO);
 	glBufferData(GL_ARRAY_BUFFER,
-			obj.mesh.vertices.size() * sizeof(Vertex),
-			obj.mesh.vertices.data(),
+			obj->get<DrawComponent>()->mesh.vertices.size() * sizeof(Vertex),
+			obj->get<DrawComponent>()->mesh.vertices.data(),
 			GL_STATIC_DRAW);
 
-	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, obj.mesh.EBO);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, obj->get<DrawComponent>()->mesh.EBO);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-			obj.mesh.indices.size() * sizeof(uint32_t),
-			obj.mesh.indices.data(),
+			obj->get<DrawComponent>()->mesh.indices.size() * sizeof(uint32_t),
+			obj->get<DrawComponent>()->mesh.indices.data(),
 			GL_STATIC_DRAW);
 
 	// position

@@ -28,19 +28,18 @@ class Engine {
 		bool init();
 		void shutdown();
 		void run();
-		GameObject loadOBJ(const std::string& path);
-		void add_updateable(GameObject obj);
-		void add_drawable(GameObject obj);
+		GameObject* loadOBJ(const std::string& path);
+		void add_game_object(GameObject* obj);
 		GLuint get_shader_program();
 
 	private:
 		Engine();
 		~Engine() = default;
 		bool init_shaders();
-		bool setupMesh(GameObject& obj);
+		bool setupMesh(GameObject* obj);
 		void processInput();
 		void update(float deltaTime);
-		void render(GameObject& obj);
+		void render(GameObject* obj);
 		GLuint shaderProgram, VAO, VBO, EBO;
 		SDL_Renderer* renderer = nullptr;
 		SDL_Window* window = nullptr;
@@ -48,8 +47,7 @@ class Engine {
 		glm::vec3 cameraPos    = glm::vec3(0.0f, 0.0f, 20.0f);  // Camera is 3 units back along Z
 		glm::vec3 cameraTarget = glm::vec3(0.0f, 0.0f, 0.0f);
 		glm::vec3 cameraUp     = glm::vec3(0.0f, 1.0f, 0.0f);  // Up is +Y
-		std::vector<GameObject> updateables;
-		std::vector<GameObject> drawables;
+		std::vector<GameObject*> gameObjects;
 };
 
 
