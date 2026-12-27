@@ -1,10 +1,169 @@
-L.E.A.G.U.E.
+# L.E.A.G.U.E. PlusPlus
 
-PlusPlus.
+A small 2D game engine in C++20, written to be read by people who are still
+learning to program. It has about as many lines of comments as lines of code, and
+each new idea is explained the first time you meet it. It uses SDL3 for the
+window, input, drawing and sound, Box2D for physics, and Lua for game scripts.
 
-Be sure to add SDL3 repo to vendored/SDL.
+**New here?** Build it, play the two games, and then follow the
+[reading order](#reading-order).
 
-Build:
+## Build and run
 
-cmake -S . -B build
-cmake --build build
+You need CMake 3.25 or newer, Ninja, Git, and a C++20 compiler. The first
+configure downloads the libraries, so it needs an internet connection. On Linux,
+SDL also needs its [development packages](https://wiki.libsdl.org/SDL3/README-linux).
+
+```bash
+cmake --preset debug
+cmake --build --preset debug
+./build/pong
+./build/platformer
+```
+
+The debug build is slower, but it catches most memory errors and shows the line. Use the
+`release` preset (which builds into `build-release`) to measure performance.
+
+| Key | Action |
+|---|---|
+| Arrows or WASD | Move |
+| Space | Jump, or start Pong |
+| R | Restart the level (platformer) |
+| F1 | Show physics shapes |
+| Escape | Quit |
+
+**Try this first:** run the platformer, change `jump_speed` in
+`samples/platformer/scripts/player.lua`, and save. The running game changes.
+Then add a typing mistake and save again.
+
+## Reading order
+
+You do not need to understand everything at once. Each step builds on the last.
+
+1. `engine/math/vec2.hpp`: the basics of C++, in the smallest useful file.
+2. `engine/math/shapes.hpp`: rectangles, and a collision test written by hand.
+3. `engine/platform/`: `log`, then `window` (constructors, destructors and
+   ownership), then `clock`.
+4. `samples/pong/pong.cpp`: a complete game. Skip what you do not know yet.
+5. `engine/core/engine.cpp`: `Engine::run()` and `Engine::step()`, the main loop.
+6. `engine/services/`: drawing, input, sound and files.
+7. `engine/world/`: entities and components.
+8. `engine/systems/`: physics and sprites.
+9. `samples/platformer/`: start with `scripts/player.lua`.
+10. `engine/script/`: how Lua and C++ talk to each other. This is the hardest part.
+
+## Where is that explained?
+
+| Idea | File |
+|---|---|
+| Headers, `#include`, `struct`, `const`, references, operator overloading | `engine/math/vec2.hpp` |
+| `std::optional` | `engine/math/shapes.hpp` |
+| Header and source files | `engine/platform/log.hpp` |
+| Classes, constructors, destructors, ownership (RAII), pointers | `engine/platform/window.hpp` |
+| Exceptions (`throw`) | `engine/platform/window.cpp` |
+| `auto` | `engine/platform/clock.hpp` |
+| `std::unique_ptr` | `engine/services/renderer.hpp` |
+| `std::vector`, `std::map`, `std::set` | `engine/services/input.hpp` |
+| Lambdas, range-based `for`, `switch` | `engine/services/input.cpp` |
+| Caching, dependency injection | `engine/services/assets.hpp` |
+| Composition, enums, copying and moving | `engine/world/entity.hpp` |
+| Binary search | `engine/world/world.cpp` |
+| Inheritance and virtual functions | `engine/core/scene.hpp` |
+| The game loop and the fixed timestep | `engine/core/engine.cpp` |
+| Templates, and Lua's tables | `engine/script/script_state.hpp` |
+| Writing a script in Lua | `samples/platformer/scripts/player.lua` |
+| Making a level | `samples/platformer/levels/level1.lua` |
+| Tests and macros | `tests/check.hpp` |
+| CMake, libraries and linking | `CMakeLists.txt` |
+
+## How it fits together
+
+Each folder uses only the folders below it.
+
+| Folder | What it does | Course week |
+|---|---|---|
+| `samples/` | Pong (all C++) and a platformer (all Lua) | 6, 11 |
+| `engine/script/` | Runs Lua, and decides what Lua may do | 9-11 |
+| `engine/core/` | The main loop, and scenes | 2, 4 |
+| `engine/systems/` | Physics, and drawing sprites | 7-8 |
+| `engine/world/` | Entities, and what they are made of | 5 |
+| `engine/services/` | Renderer, input, audio, assets | 3, 4, 12 |
+| `engine/platform/` | Window, clock, log | 1-2 |
+| `engine/math/` | Vectors and shapes | 3, 6 |
+
+One pass of the loop, from `Engine::step()`:
+
+1. The scene updates. For a Lua game, this calls every script's `update`.
+2. Box2D moves the bodies, and the results are copied into each `Transform`.
+3. New contacts are reported, which calls `on_contact` in scripts.
+4. Waiting entities are added, and destroyed ones are removed.
+
+## Rules the engine follows
+
+- **Every resource has one owner.** Its destructor frees it.
+- **Keep entity ids, not pointers.** Entities move around in memory.
+- **Spawning and destroying wait until the end of the step**, so loops are safe.
+- **The world is in metres, with +y up.** Only `Renderer` knows about pixels.
+- **Box2D decides where bodies are.** Set velocities, or call `teleport`.
+- **A Lua mistake should never crash the engine.** It appears on the screen, and
+  that script stops until its file is saved again. A level with a mistake in it is
+  not loaded, so the old one carries on.
+- **Exceptions are for two things only:** failing to start, and reporting mistakes
+  in scripts. They are not used for normal game logic.
+
+## Lua reference
+
+A script returns a table. The engine calls these methods if they exist:
+
+```lua
+local Thing = { speed = 3 }          -- shared by every Thing
+function Thing:start() end           -- once. self.id is this entity
+function Thing:update(dt) end        -- 60 times a second
+function Thing:on_contact(other, nx, ny) end  -- the normal points towards us
+return Thing
+```
+
+| Function | Notes |
+|---|---|
+| `world.spawn(prefab, x, y)` | Returns the new id |
+| `world.destroy(id)`, `world.exists(id)` | |
+| `world.position(id)` | Returns x, y |
+| `world.tag(id)`, `world.find(tag)` | `find` returns an id or nil |
+| `world.script(id)` | That entity's `self`, or nil |
+| `world.animate(id, name)`, `world.flip(id, bool)`, `world.tint(id, r, g, b)` | |
+| `physics.velocity(id)` | Returns x, y |
+| `physics.set_velocity(id, x, y)`, `set_velocity_x(id, x)`, `set_velocity_y(id, y)` | |
+| `physics.impulse(id, x, y)`, `physics.teleport(id, x, y)` | |
+| `physics.ground(id)` | What it is standing on, or nil |
+| `physics.raycast(x, y, dx, dy)` | id, x, y, nx, ny, or nil. Ignores sensors |
+| `input.axis("horizontal")`, `input.down(action)`, `input.pressed(action)` | |
+| `audio.play(file, volume)`, `camera.move(x, y)`, `camera.position()` | |
+| `hud.set(slot, text)`, `log(text)` | |
+| `game.load_level(name)` | Values stored in `game` survive level changes |
+
+Entities are described in `prefabs.lua`, and maps are drawn as text in `levels/`.
+Saving a script takes effect at once. For prefabs and levels, press R.
+
+## Tests
+
+```bash
+ctest --preset debug
+```
+
+The tests run without a window. Among other things, a robot plays the first two
+platformer levels to the end.
+Games accept the same options, which is useful for automatic marking:
+
+```bash
+./build/platformer --headless --frames 120 --screenshot picture.png
+```
+
+## Deliberate simplifications
+
+These make good exercises, once a measurement shows that they matter:
+
+- Every `Entity` has room for every component. An ECS would store them apart.
+- Every sprite is drawn, even off screen.
+- Text uses SDL's small built-in font, which covers basic Latin letters only.
+- A script can still hang the game on purpose, by hiding an endless loop in `pcall`.
+- There is no gamepad support, tilemap renderer, particle system or save file.

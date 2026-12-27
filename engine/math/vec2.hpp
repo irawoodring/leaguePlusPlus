@@ -1,0 +1,126 @@
+// vec2.hpp: a 2D vector, the most used type in the whole engine.
+//
+// START READING HERE. This is the smallest useful file, so it
+// is also where the basic ideas of C++ are explained. Later
+// files assume you have met them.
+//
+// WHAT IS A VECTOR?
+// A pair of numbers, x and y. We use the same type
+// for three different things:
+// - a position:   "the player is at (3, 2)"
+// - a direction:  "that way is (1, 0)", which means right
+// - a velocity:   "moving at (0, -5)", which means falling at 5 metres a second
+//
+// WHAT IS A .hpp FILE? A "header". It tells other files what exists. A
+// file that wants vectors writes #include "math/vec2.hpp", and the
+// compiler pastes this text there.
+
+// "Paste this file at most once into each .cpp file." Without
+// this line, two includes of the same header would define
+// Vec2 twice, which is an error.
+#pragma once
+
+// Angle brackets mean a file that comes with C++ itself. <cmath> has the
+// mathematical functions, such as std::sqrt, std::cos and std::sin.
+#include <cmath>
+
+// A namespace is a surname for our code. The full name of this type is
+// eng::Vec2, so it can never be confused with somebody else's Vec2.
+namespace eng {
+
+// A struct groups several values into one new type. After this, "Vec2"
+// can be used just like "int" or "float":
+//
+//     Vec2 position{3, 2};
+//     position.x = 4;
+//
+// A 2D point or direction. World units are metres, and +y points up.
+struct Vec2 {
+    // "float" is a number with a fractional part, such as 1.5. The "=
+    // 0" is the value it gets if we do not give one. Always give one!
+    // A variable that was never set holds random leftovers from
+    // memory, which makes baffling bugs.
+    float x = 0;
+    float y = 0;
+
+    // OPERATOR OVERLOADING: we may teach C++ what "+=" means
+    // for our own type. So "a += b" calls this function with
+    // "o" (for "other") set to b.
+    //
+    // "Vec2&" is a REFERENCE: another name for an existing
+    // variable, not a copy. "*this" is the object we were called
+    // on. Returning a reference to it is the custom, and lets
+    // people write chains such as (a += b) *= 2.
+    Vec2& operator+=(Vec2 o) { x += o.x; y += o.y; return *this; }
+    Vec2& operator-=(Vec2 o) { x -= o.x; y -= o.y; return *this; }
+    Vec2& operator*=(float s) { x *= s; y *= s; return *this; }
+};
+
+// These make new vectors, and leave a and b alone. With them, moving
+// something reads like the formula in a physics book:
+//
+//     position = position + velocity * time;
+//
+// "inline" is needed on functions written in a header. The header is
+// pasted into many .cpp files, and "inline" says that the repeats are all
+// the same function, and not a mistake.
+inline Vec2 operator+(Vec2 a, Vec2 b) { return {a.x + b.x, a.y + b.y}; }
+inline Vec2 operator-(Vec2 a, Vec2 b) { return {a.x - b.x, a.y - b.y}; }
+
+// With only one parameter, this is the minus sign in "-v": it turns a
+// vector to face the opposite way.
+inline Vec2 operator-(Vec2 v) { return {-v.x, -v.y}; }
+
+// Multiplying by a number makes a vector longer or shorter. We write it
+// twice so that both "v * 2" and "2 * v" work.
+inline Vec2 operator*(Vec2 v, float s) { return {v.x * s, v.y * s}; }
+inline Vec2 operator*(float s, Vec2 v) { return v * s; }
+
+// The dot product. It tells you how much two directions
+// agree: positive if they point roughly the same way, zero at
+// a right angle, negative if opposed.
+inline float dot(Vec2 a, Vec2 b) { return a.x * b.x + a.y * b.y; }
+
+// Pythagoras: the long side of a right-angled triangle is sqrt(x*x +
+// y*y). The dot product of v with itself is exactly that x*x + y*y.
+inline float length(Vec2 v) { return std::sqrt(dot(v, v)); }
+
+// Makes a vector exactly 1 long, but keeps its direction. That is useful
+// when you know WHICH WAY to go, and want to choose the speed separately:
+//
+//     velocity = normalize(target - position) * speed;
+//
+// Returns zero for a zero vector, rather than dividing by zero.
+inline Vec2 normalize(Vec2 v) {
+    // "const" promises that this value never changes. Use it whenever
+    // you can: the compiler then catches accidental changes, and
+    // readers have less to track.
+    const float len = length(v);
+
+    // "condition ? a : b" is a short if/else that gives back a
+    // value. Here it avoids dividing by zero. "Vec2{}" is a
+    // vector with its defaults: (0, 0).
+    return len > 0 ? v * (1.0f / len) : Vec2{};
+}
+
+// "Lerp" is short for linear interpolation: a point part of
+// the way from a to b. t = 0 gives a, t = 1 gives b, and t =
+// 0.5 gives the point half way.
+inline Vec2 lerp(Vec2 a, Vec2 b, float t) { return a + (b - a) * t; }
+
+// Turns a vector around (0, 0). The formula comes from trigonometry.
+//
+// RADIANS are another unit for angles, as metres and feet are both units
+// for length. A half turn is 180 degrees, or pi radians (about 3.14).
+//
+// Rotates counter-clockwise. Angles are in radians.
+inline Vec2 rotate(Vec2 v, float angle) {
+    const float c = std::cos(angle), s = std::sin(angle);
+
+    // We may leave out the word Vec2 here. The compiler
+    // knows this function returns one, so {something,
+    // something} is enough to build it.
+    return {v.x * c - v.y * s, v.x * s + v.y * c};
+}
+
+}  // namespace eng

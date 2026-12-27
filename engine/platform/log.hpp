@@ -1,0 +1,26 @@
+// log.hpp: writes messages to the terminal, for the programmer to read.
+//
+// HEADER AND SOURCE FILES
+// Most code comes in pairs. The header (.hpp) lists what is
+// available, like a menu. The source file (.cpp) holds the
+// instructions, like the kitchen. Other files include only the
+// header, so they need not care how the work is done.
+
+#pragma once
+#include <string>
+
+namespace eng {
+
+// These are DECLARATIONS. They end with a semicolon instead of a { body
+// }. They promise the compiler that such a function exists somewhere.
+//
+// "void" means that the function gives nothing back.
+// std::string is a piece of text, and passing it by const
+// reference avoids copying all its letters.
+void logInfo(const std::string& message);
+
+// For things that went wrong. It is separate from logInfo so that errors
+// stand out, and so that the tests can search for them.
+void logError(const std::string& message);
+
+}  // namespace eng

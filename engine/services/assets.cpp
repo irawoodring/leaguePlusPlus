@@ -1,0 +1,50 @@
+// assets.cpp: looks in the cache first, and loads only if it has to.
+
+// Our own header first, as always. See log.cpp for the reason.
+#include "services/assets.hpp"
+
+// The header only knew the names Audio and Renderer. Here we call their
+// functions, so we need the full details.
+#include "services/audio.hpp"
+#include "services/renderer.hpp"
+
+namespace eng {
+
+// std::move hands over the contents of "f", instead of
+// copying them. The old variable is left empty, which is
+// fine, because we have finished with it.
+Assets::Assets(Renderer& r, Audio& a, std::filesystem::path f)
+    : renderer(r), audio(a), folder(std::move(f)) {}
+
+// "= default" asks the compiler to write the usual destructor, which
+// destroys each member in turn. That is all we need.
+Assets::~Assets() = default;
+
+// Have we loaded this file before?
+const Texture* Assets::texture(const std::string& file) {
+    auto found = textures.find(file);
+
+    // No, so load it and add it to the map. emplace() returns two
+    // things: where the new entry is, and whether it was added.
+    // ".first" picks out the position.
+    //
+    // "folder / file" joins two paths. The library uses / for this,
+    // because that is what goes between the parts of a path.
+    if (found == textures.end())
+        found = textures.emplace(file, renderer.loadTexture((folder / file).string())).first;
+
+    // found->second is the unique_ptr. get() returns a plain pointer for
+    // borrowing, and the map still owns the picture.
+    return found->second.get();
+}
+
+// Exactly the same, for sounds. If a sound cannot be loaded, we remember
+// that as well (as null), so the error is reported only once.
+const Sound* Assets::sound(const std::string& file) {
+    auto found = sounds.find(file);
+    if (found == sounds.end())
+        found = sounds.emplace(file, audio.load((folder / file).string())).first;
+    return found->second.get();
+}
+
+}  // namespace eng

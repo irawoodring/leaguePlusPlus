@@ -1,48 +1,107 @@
-cmake_minimum_required(VERSION 3.16)
-project(main LANGUAGES C CXX)
+# CMakeLists.txt: the recipe for building this project.
+#
+# WHAT IS CMAKE?
+# A compiler turns one .cpp file into machine code. A project has many
+# files, and needs libraries too. CMake reads this recipe, and works out
+# all of the commands that are needed, on Windows, macOS or Linux.
+#
+# It takes two steps:
+#   cmake --preset debug            read the recipe, and make a plan
+#   cmake --build --preset debug    carry out the plan
+#
+# After changing a .cpp file, you only need the second one. It is clever
+# enough to compile only what has changed.
 
-# Output directories
-set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
+# Older versions do not understand everything that we use below.
+cmake_minimum_required(VERSION 3.25)
 
-# SDL3
-add_subdirectory(vendored/SDL EXCLUDE_FROM_ALL)
+# The project's name, and the languages in it.
+# SDL, Box2D and Lua are in C.
+project(LeaguePlusPlus LANGUAGES C CXX)
+if(APPLE)
+    enable_language(OBJC)  # SDL needs it on macOS
+endif()
 
-# GLAD (OpenGL loader)
-add_library(glad STATIC
-    vendored/glad/src/glad.c
-)
+# C++ gets a new version every three years. We use the one from 2020, and
+# turn off extensions, which only work with some compilers.
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-target_include_directories(glad PUBLIC
-    vendored/glad/include
-)
+# Writes a file that helps editors to find mistakes while you type.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Find OpenGL (system library)
-find_package(OpenGL REQUIRED)
+# A SANITIZER adds extra checks to the program. It is slower, but
+# if you use memory in a wrong way, it stops and shows you where.
+# The debug preset turns this on.
+option(ENGINE_SANITIZE "Find memory errors and undefined behaviour while running" OFF)
 
-# tinyobjloader
-add_library(tinyobjloader STATIC
-    vendored/tinyobjloader/tiny_obj_loader.cc
-)
+# Downloads the libraries. See that file.
+include(cmake/Dependencies.cmake)
 
-target_include_directories(tinyobjloader PUBLIC
-    vendored/tinyobjloader
-)
+# An INTERFACE library contains no code. It is only a bundle of settings.
+#
+# Settings for our own code. The libraries are not compiled with these.
+add_library(project_options INTERFACE)
 
-# Your executable
-file(GLOB_RECURSE SOURCES "src/*.cpp")
-add_executable(main ${SOURCES})
+# MSVC is Microsoft's compiler, whose options are written
+# differently. In both cases, we ask for plenty of WARNINGS. A
+# warning is the compiler saying "this is allowed, but are you
+# sure?". Read them! They are often right.
+if(MSVC)
+    target_compile_options(project_options INTERFACE /W4 /permissive- /bigobj)
+else()
+    target_compile_options(project_options INTERFACE -Wall -Wextra -Wpedantic -Wshadow)
+    if(ENGINE_SANITIZE)
+        target_compile_options(project_options INTERFACE
+            -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(project_options INTERFACE -fsanitize=address,undefined)
+    endif()
+endif()
 
-# Include paths for your executable
-target_include_directories(main PRIVATE
-    vendored/glad/include
-    vendored/glm
-)
+# The engine itself is a LIBRARY: compiled code that other programs can
+# use. When you add a new .cpp file, put it on this list.
+add_library(engine STATIC
+    engine/platform/log.cpp
+    engine/platform/window.cpp
+    engine/services/renderer.cpp
+    engine/services/input.cpp
+    engine/services/audio.cpp
+    engine/services/assets.cpp
+    engine/world/world.cpp
+    engine/systems/physics.cpp
+    engine/systems/sprites.cpp
+    engine/core/engine.cpp
+    engine/script/scripts.cpp
+    engine/script/bindings.cpp
+    engine/script/prefab.cpp
+    engine/script/script_scene.cpp)
 
-# Link everything together (after executable exists!)
-target_link_libraries(main PRIVATE
-    SDL3::SDL3
-    glad
-    OpenGL::GL
-    tinyobjloader
-)
+# Where to look for our headers. It lets us write
+# "math/vec2.hpp" anywhere.
+target_include_directories(engine PUBLIC engine)
+
+# LINKING joins the pieces of compiled code together. PUBLIC means
+# that games get to see this library too. SDL and Lua are PRIVATE, so
+# a game cannot use them by accident.
+target_link_libraries(engine PUBLIC box2d PRIVATE SDL3::SDL3 sol2_headers PUBLIC project_options)
+
+# An EXECUTABLE is a program that you can run. This is Pong.
+add_executable(pong samples/pong/main.cpp samples/pong/pong.cpp)
+target_link_libraries(pong PRIVATE engine)
+
+# Tells the code where the game's files are, as the word GAME_FOLDER.
+target_compile_definitions(pong PRIVATE
+    GAME_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/samples/pong")
+
+# And this is the platformer. Copy these lines to add a game of your own.
+add_executable(platformer samples/platformer/main.cpp)
+target_link_libraries(platformer PRIVATE engine)
+# Read Lua and images straight from the source folder, so saving a script
+# changes the running game.
+target_compile_definitions(platformer PRIVATE
+    GAME_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/samples/platformer")
+
+# Finally, the tests, which have a recipe of their own.
+enable_testing()
+add_subdirectory(tests)
