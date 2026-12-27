@@ -1,0 +1,95 @@
+# L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+# File: .github/workflows/build.yml
+#
+# Builds the engine and runs the tests on Linux, Windows and macOS.
+#
+# WHAT IS THIS?
+# GitHub reads this file. After a change is pushed, it borrows three fresh
+# computers, and does on each of them what the README tells a student to do. If
+# something only works on your own machine, you find out here. This is called
+# CONTINUOUS INTEGRATION, or CI. The results are on the "Actions" page.
+
+name: Build and test
+
+# When to run: after a push to main, for a pull request, or when somebody
+# presses "Run workflow" on the Actions page. A change that only touches the
+# documentation cannot break the build, so it is skipped.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "LICENSE"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**", "LICENSE"]
+  workflow_dispatch:
+
+# The workflow may read our code, and nothing else.
+permissions:
+  contents: read
+
+# If you push again while this is still running, stop the old run. Only the
+# newest code is interesting.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # A MATRIX runs the same steps once for each value in a list.
+    strategy:
+      # If one system fails, still finish the others.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+
+    # Something is wrong if it takes this long, so give up.
+    timeout-minutes: 30
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      # SDL needs these to open windows and play sound on Linux.
+      - name: Install packages (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build pkg-config \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+            libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev \
+            libdecor-0-dev libdrm-dev libgbm-dev libgl1-mesa-dev \
+            libegl1-mesa-dev libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            libudev-dev libdbus-1-dev
+
+      - name: Install Ninja (macOS)
+        if: runner.os == 'macOS'
+        run: command -v ninja || brew install ninja
+
+      # Microsoft's compiler only works after a script has set some variables.
+      # The "x64 Native Tools Command Prompt" does this for you. Here we run the
+      # script ourselves, and pass the variables on to the steps below.
+      - name: Set up the compiler (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $studio = & $vswhere -latest -products * -property installationPath
+          $script = "$studio\VC\Auxiliary\Build\vcvars64.bat"
+          if (-not (Test-Path $script)) { throw "Could not find $script" }
+          cmd /c "`"$script`" >nul && set" | ForEach-Object {
+            if ($_ -match '^(PATH|INCLUDE|LIB|LIBPATH)=') { $_ >> $env:GITHUB_ENV }
+          }
+          # There are other compilers on this computer. Choose Microsoft's.
+          "CC=cl" >> $env:GITHUB_ENV
+          "CXX=cl" >> $env:GITHUB_ENV
+
+      # From here on, these are the same three commands as in the README.
+      - name: Configure
+        run: cmake --preset debug
+
+      - name: Build
+        run: cmake --build --preset debug
+
+      - name: Test
+        run: ctest --preset debug

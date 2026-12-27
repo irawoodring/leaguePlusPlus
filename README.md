@@ -181,6 +181,10 @@ Games accept the same options, which is useful for automatic marking:
 ./build/platformer --headless --frames 120 --screenshot picture.png
 ```
 
+GitHub also builds the engine and runs these tests on Linux, Windows and macOS
+after every push that changes code. The results are on the repository's Actions
+page, and `.github/workflows/build.yml` explains how it works.
+
 ## Deliberate simplifications
 
 These make good exercises, once a measurement shows that they matter:
@@ -190,3 +194,13 @@ These make good exercises, once a measurement shows that they matter:
 - Text uses SDL's small built-in font, which covers basic Latin letters only.
 - A script can still hang the game on purpose, by hiding an endless loop in `pcall`.
 - There is no gamepad support, tilemap renderer, particle system or save file.
+
+## License
+
+L.E.A.G.U.E is Copyright (c) 2024-2026 Ira Woodring, under the
+[MIT License](LICENSE). You may use, change and share it, including the slides
+and the sample games, as long as you keep the copyright and license notice.
+
+The libraries that CMake downloads have licenses of their own: SDL uses the zlib
+license, and Box2D, Lua and sol2 use the MIT License. If you share a program that
+you built with the engine, include their notices too.
