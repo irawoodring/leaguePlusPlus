@@ -32,7 +32,10 @@
 // You will often see "using namespace std;" in other people's code. That brings
 // in every name at once, including ones you have never heard of, and one of
 // them may clash with yours. So we never do it. And we keep these lines out of
-// headers, because they would affect every file that includes the header.
+// headers, because they would affect every file that includes the header.  This
+// is called "Polluting the Namespace" and it is a jerk-move.  It makes it very
+// hard for people using your code to figure out why their code suddently stopped
+// working.  DON'T DO IT.
 using eng::Box;
 using eng::Color;
 using eng::Entity;
