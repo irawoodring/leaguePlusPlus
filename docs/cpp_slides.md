@@ -639,7 +639,9 @@ struct Sound;
 
 That is enough for a reference or a pointer. The details are in another file.
 
-It makes building faster, and it keeps the parts of the engine apart.
+It makes building faster, and it keeps the parts of the engine apart.  **We
+try to avoid forward declarations as much as possible.**. However, you still
+might see them, so be aware of them.
 
 ---
 
