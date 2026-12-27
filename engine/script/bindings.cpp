@@ -237,7 +237,7 @@ void bindEngine(ScriptState& s) {
         return std::make_tuple(p.x, p.y);
     };
 
-    // AUDIO: sound effects.
+    // AUDIO: sound effects and music.
     sol::table audio = s.lua.create_named_table("audio");
 
     // The volume may be left out. value_or(1.0f) is the value if there is one,
@@ -247,6 +247,16 @@ void bindEngine(ScriptState& s) {
         if (const Sound* sound = s.services.assets.sound(file))
             s.services.audio.play(*sound, volume.value_or(1.0f));
     };
+
+    // In Lua:  audio.play_music("music.wav", 0.4)
+    //
+    // Repeats until audio.stop_music() is called. Doing this again with the
+    // same file only changes the volume.
+    audio["play_music"] = [&s](const std::string& file, sol::optional<float> volume) {
+        if (const Sound* music = s.services.assets.sound(file))
+            s.services.audio.playMusic(*music, volume.value_or(1.0f));
+    };
+    audio["stop_music"] = [&s] { s.services.audio.stopMusic(); };
 
     // Chooses which part of the level can be seen.
     sol::table camera = s.lua.create_named_table("camera");

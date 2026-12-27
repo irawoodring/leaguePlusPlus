@@ -57,11 +57,19 @@ Audio::Audio() {
         if (voice && SDL_BindAudioStream(device, voice)) voices.push_back(voice);
         else SDL_DestroyAudioStream(voice);
     }
+
+    // One more, only for the music. If this fails, there is simply no music.
+    musicVoice = SDL_CreateAudioStream(&format, nullptr);
+    if (musicVoice && !SDL_BindAudioStream(device, musicVoice)) {
+        SDL_DestroyAudioStream(musicVoice);
+        musicVoice = nullptr;
+    }
 }
 
 // Give everything back: first the voices, and then the loudspeaker.
 Audio::~Audio() {
     for (SDL_AudioStream* voice : voices) SDL_DestroyAudioStream(voice);
+    SDL_DestroyAudioStream(musicVoice);  // Null is fine. SDL checks for us.
     if (device) SDL_CloseAudioDevice(device);
 }
 
@@ -115,6 +123,54 @@ void Audio::play(const Sound& sound, float volume) {
         return;
     }
     // Every voice is busy. Dropping one more sound is rarely noticed.
+}
+
+void Audio::playMusic(const Sound& newMusic, float volume) {
+    // We compare two ADDRESSES here: is it the very same Sound? If not, throw
+    // away what is left of the old piece.
+    if (music != &newMusic) {
+        stopMusic();
+        music = &newMusic;
+        if (musicVoice) SDL_SetAudioStreamFormat(musicVoice, &music->format, nullptr);
+    }
+    if (musicVoice) SDL_SetAudioStreamGain(musicVoice, volume);
+
+    // Hand over the beginning now, and do not wait for the next picture.
+    update();
+}
+
+void Audio::stopMusic() {
+    music = nullptr;
+
+    // Forget everything that is still waiting to be played.
+    if (musicVoice) SDL_ClearAudioStream(musicVoice);
+}
+
+// HOW MUSIC REPEATS
+// A voice is like a pipe. We pour sound in at one end, and the loudspeaker
+// takes it out at the other. If the pipe ever runs dry, there is silence. So we
+// look at it often, and when it gets low, we pour in the whole piece once more.
+// The next copy follows directly after the last one, and nobody hears a gap.
+//
+// Video players work in the same way, and call it BUFFERING.
+void Audio::update() {
+    // An empty piece would never fill the pipe, and the loop below would run
+    // for ever.
+    if (!musicVoice || !music || music->samples.empty()) return;
+
+    // How many bytes there are in one second of this music: numbers per second,
+    // times channels, times the size of a number.
+    const SDL_AudioSpec& format = music->format;
+    const int second = format.freq * format.channels * static_cast<int>(SDL_AUDIO_BYTESIZE(format.format));
+
+    // Keep at least two seconds in the pipe. Then the music survives a short
+    // hiccup, such as loading a level.
+    const int size = static_cast<int>(music->samples.size());
+    while (SDL_GetAudioStreamQueued(musicVoice) < 2 * second)
+
+        // If SDL refuses, for example because there is no memory left, trying
+        // again at once would not help.
+        if (!SDL_PutAudioStreamData(musicVoice, music->samples.data(), size)) return;
 }
 
 }  // namespace eng

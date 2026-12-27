@@ -255,6 +255,95 @@ def save_sound(path, notes, noise=0.0):
         file.writeframes(struct.pack(f"<{len(samples)}h", *samples))
 
 
+# HOW TO WRITE A TUNE
+# Each word is half a beat long:
+# - "C4" is a note. The letter is its name, and the number says how high it is.
+#   C4 is in the middle of a piano, and C5 is the next C above it.
+# - "." makes the note before it longer.
+# - "-" is silence.
+#
+# Python joins pieces of text that follow one another, just like C++. So there
+# is one line for each bar. Change some notes, and run this file again!
+MELODY = (
+    "E4 G4 C5 .  B4 G4 E4 .  "
+    "A4 .  C5 A4 E4 .  -  -  "
+    "F4 A4 C5 .  D5 C5 A4 .  "
+    "G4 .  B4 D5 B4 .  G4 .  "
+    "E4 G4 C5 .  E5 D5 C5 .  "
+    "A4 C5 E5 .  C5 .  A4 .  "
+    "A4 .  G4 .  F4 .  A4 .  "
+    "B4 .  D5 .  G4 .  -  -  "
+)
+
+# The low notes, which are played at the same time.
+BASS = (
+    "C3 .  G3 .  C3 .  G3 .  "
+    "A2 .  E3 .  A2 .  E3 .  "
+    "F2 .  C3 .  F2 .  C3 .  "
+    "G2 .  D3 .  G2 .  D3 .  "
+) * 2
+
+
+# Returns the pitch of a note, in hertz.
+def pitch(note):
+    # How many steps each note is above C. On a piano, a step is the next key,
+    # black or white.
+    steps = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[note[0]]
+
+    # A4 is 440 hertz. Twelve steps up doubles the pitch, so one step multiplies
+    # it by the twelfth root of 2.
+    octave = int(note[1])
+    return 440 * 2 ** ((steps - 9) / 12 + octave - 4)
+
+
+# Adds one tune to the samples, so that several can sound together.
+def add_tune(samples, rate, tune, step, volume):
+    words = tune.split()
+    for start, word in enumerate(words):
+        if word in ".-":
+            continue
+
+        # Count the dots after the note, to find out how long it is.
+        length = 1
+        while start + length < len(words) and words[start + length] == ".":
+            length += 1
+
+        first = int(start * step * rate)
+        count = int(length * step * rate)
+        for i in range(count):
+            # A triangle wave goes up and down in straight lines. It sounds
+            # softer than the square wave of the other sounds, like a flute.
+            phase = i * pitch(word) / rate % 1
+            triangle = 4 * abs(phase - 0.5) - 1
+
+            # The first moment gets louder, and the rest fades away. Without
+            # this, every note would begin with a click.
+            loudness = min(1, i / (0.005 * rate)) * (1 - i / count)
+
+            # Adding two sounds is all it takes to hear both.
+            samples[first + i] += triangle * loudness * volume
+
+
+# Makes the music. The loop has no gap, because every note has faded to nothing
+# by the end.
+def save_music(path):
+    # Half as many numbers per second as for the sounds. That is enough for soft
+    # notes, and the file is only half as large.
+    rate = 22050
+
+    # Half a beat, in seconds. A smaller number makes the music faster.
+    step = 0.22
+    samples = [0.0] * int(len(MELODY.split()) * step * rate + 1)
+    add_tune(samples, rate, MELODY, step, 7000)
+    add_tune(samples, rate, BASS, step, 6000)
+
+    with wave.open(str(path), "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(rate)
+        file.writeframes(struct.pack(f"<{len(samples)}h", *(int(s) for s in samples)))
+
+
 # Everything is put together here.
 def main():
     # Random, but the same every time, so that the files do not change for no
@@ -280,6 +369,9 @@ def main():
     save_sound(platformer / "stomp.wav", [(320, 70, 0.14)], noise=0.4)
     save_sound(platformer / "hurt.wav", [(420, 90, 0.35)], noise=0.2)
     save_sound(platformer / "win.wav", [(523, 523, 0.1), (659, 659, 0.1), (784, 784, 0.1), (1047, 1047, 0.3)])
+
+    # This one plays all the time, so it is quieter and softer than the others.
+    save_music(platformer / "music.wav")
 
     # Pong needs only two sounds.
     save_sound(pong / "bounce.wav", [(440, 440, 0.06)])

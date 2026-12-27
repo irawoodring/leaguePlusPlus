@@ -510,3 +510,19 @@ TEST(scripts, describes_what_a_script_remembers) {
     game.step();
     CHECK(game.scene().describe(thing).at(0) == "SCRIPT: thing (stopped)");
 }
+
+// A script may start and stop the music. A file that does not exist is only
+// reported in the log, and the script carries on.
+TEST(scripts, can_play_music) {
+    TinyGame game("local T = {}\n"
+                  "function T:start()\n"
+                  "  audio.play_music('nothing.wav')\n"
+                  "  audio.play_music('nothing.wav', 0.5)\n"
+                  "  audio.stop_music()\n"
+                  "  hud.set('done', 'yes')\n"
+                  "end\n"
+                  "return T\n");
+    game.step();
+    CHECK(game.hud("done") == "yes");
+    CHECK(game.scene().getScripts().error().empty());
+}

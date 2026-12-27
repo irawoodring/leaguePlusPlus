@@ -1,7 +1,7 @@
 // L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
 // File: engine/services/audio.hpp
 //
-// Plays sound effects.
+// Plays sound effects and music.
 //
 // Digital sound is a long list of numbers. Each number says where the cone of
 // the loudspeaker should be at one moment, and there are 44,100 of them for
@@ -21,8 +21,8 @@ namespace eng {
 // know what is inside one.
 struct Sound;
 
-// Plays short sounds. If the computer has no audio device, it stays silent, and
-// everything else still works. Example:
+// Plays short sounds, and one piece of music. If the computer has no audio
+// device, it stays silent, and everything else still works. Example:
 //
 //     const auto coin = audio.load("coin.wav");
 //     if (coin) audio.play(*coin);
@@ -51,6 +51,25 @@ public:
     // end. Volume 1 is normal, and 0 is silent.
     void play(const Sound& sound, float volume = 1);
 
+    // Plays a piece of music, and repeats it until you stop it. There is only
+    // one piece at a time, so a new one replaces the old one. If this one is
+    // already playing, it carries on, and only its volume changes. So it is
+    // safe to call this at the beginning of every level.
+    //
+    // The music must exist for as long as it plays. Whatever comes from Assets
+    // does.
+    void playMusic(const Sound& music, float volume = 1);
+
+    // Stops the music. Does nothing if there is none.
+    void stopMusic();
+
+    // Returns the music that is playing now, or null if there is none.
+    const Sound* currentMusic() const { return music; }
+
+    // Keeps the music going. The engine calls this once per picture. Games do
+    // not need to.
+    void update();
+
 private:
     // SDL's number for the loudspeaker. Zero means that we have none.
     unsigned int device = 0;
@@ -58,6 +77,11 @@ private:
     // Each voice plays one sound at a time. This is a list, so that several
     // sounds can be heard at once.
     std::vector<SDL_AudioStream*> voices;
+
+    // A voice of its own for the music, so that it never has to wait for a
+    // free one. And the piece that it repeats, which belongs to somebody else.
+    SDL_AudioStream* musicVoice = nullptr;
+    const Sound* music = nullptr;
 };
 
 }  // namespace eng

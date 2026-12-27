@@ -215,6 +215,9 @@ void Engine::run() {
         // Find out what the player has done.
         input.poll(renderer);
 
+        // Music needs regular attention, even while the game is paused.
+        audio.update();
+
         // Take steps until there is less than one step's worth of time in the
         // jar.
         while (accumulator >= stepTime && !input.quitRequested()) {

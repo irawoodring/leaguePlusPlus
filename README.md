@@ -174,7 +174,9 @@ return Thing
 | `physics.raycast(x, y, dx, dy)` | id, x, y, nx, ny, or nil. Ignores sensors |
 | `input.axis("horizontal")`, `input.down(action)`, `input.pressed(action)` | The mouse buttons are `"click"` and `"right_click"` |
 | `input.mouse()` | Returns x, y in the world, in metres |
-| `audio.play(file, volume)`, `camera.move(x, y)`, `camera.position()` | |
+| `audio.play(file, volume)` | Plays a sound once |
+| `audio.play_music(file, volume)`, `audio.stop_music()` | Repeats until it is stopped, also in the next level |
+| `camera.move(x, y)`, `camera.position()` | |
 | `hud.set(slot, text)`, `log(text)` | |
 | `game.load_level(name)` | Values stored in `game` survive level changes |
 

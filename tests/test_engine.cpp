@@ -7,6 +7,7 @@
 
 #include "check.hpp"
 #include "core/engine.hpp"
+#include "services/audio.hpp"
 
 using eng::Camera;
 using eng::Config;
@@ -15,6 +16,7 @@ using eng::Entity;
 using eng::EntityId;
 using eng::Scene;
 using eng::Services;
+using eng::Sound;
 using eng::Sprite;
 using eng::Vec2;
 
@@ -339,4 +341,46 @@ TEST(engine, a_click_during_a_pause_inspects_an_entity) {
     engine.getInput().simulate("debug_step", true);
     engine.step();
     CHECK(scene.clicks == 1);
+}
+
+// We cannot listen to the music here, but we can ask what is playing.
+TEST(engine, music_plays_until_it_is_stopped) {
+    struct Musical : Scene {
+        void start(Services& s) override {
+            const Sound* tune = s.assets.sound("music.wav");
+            const Sound* other = s.assets.sound("win.wav");
+            CHECK(tune != nullptr);
+            CHECK(other != nullptr);
+            if (!tune || !other) return;
+
+            // Nothing plays until we ask for it.
+            CHECK(s.audio.currentMusic() == nullptr);
+            s.audio.playMusic(*tune);
+            CHECK(s.audio.currentMusic() == tune);
+
+            // Asking again is fine, and so is a sound effect at the same time.
+            s.audio.playMusic(*tune, 0.5f);
+            s.audio.play(*other);
+            CHECK(s.audio.currentMusic() == tune);
+
+            // Another piece takes its place.
+            s.audio.playMusic(*other);
+            CHECK(s.audio.currentMusic() == other);
+
+            // Stopping twice must do no harm.
+            s.audio.stopMusic();
+            s.audio.stopMusic();
+            CHECK(s.audio.currentMusic() == nullptr);
+
+            // Leave some music on, so that the engine has to deal with it while
+            // it runs, and when it shuts down.
+            s.audio.playMusic(*other);
+        }
+    };
+    Config config = headless();
+    config.assetFolder = std::string(PLATFORMER_FOLDER) + "/assets";
+    config.maxSteps = 30;
+    Engine engine(config);
+    engine.start(std::make_unique<Musical>());
+    engine.run();
 }

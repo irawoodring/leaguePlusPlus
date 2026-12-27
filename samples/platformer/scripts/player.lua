@@ -49,6 +49,10 @@ function Player:start()
     game.deaths = game.deaths or 0
     self:show_score()
 
+    -- The second number is the volume. This runs again in every level, but
+    -- music that is already playing simply carries on.
+    audio.play_music("music.wav", 0.3)
+
     -- 1 means "go all the way there at once". See move_camera() below.
     self:move_camera(1)
 end
