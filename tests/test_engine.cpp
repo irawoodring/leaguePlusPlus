@@ -384,3 +384,50 @@ TEST(engine, music_plays_until_it_is_stopped) {
     engine.start(std::make_unique<Musical>());
     engine.run();
 }
+
+// A game uses the left mouse button for shooting. During a pause, that button
+// belongs to the inspector, and must not fire a shot in the next step.
+TEST(engine, inspecting_does_not_set_off_other_actions) {
+    eng::Input input;
+    CHECK(input.bind("shoot", {"X", "Mouse Left"}));
+    for (const char* action : {"shoot", "click", "debug_select", "jump"}) input.simulate(action, true);
+    input.forgetKeysOf("debug_select");
+    CHECK(!input.pressed("shoot"));
+    CHECK(!input.pressed("click"));
+    CHECK(!input.pressed("debug_select"));
+
+    // Space has nothing to do with the mouse, so the jump is still there.
+    CHECK(input.pressed("jump"));
+
+    // An action that nobody has set up has no keys, and that is fine.
+    input.forgetKeysOf("dance");
+
+    // A spelling mistake is reported.
+    CHECK(!input.bind("shoot", {"Mouse Lefft"}));
+}
+
+// F4 works in every game, and even during a pause.
+TEST(engine, sound_can_be_switched_off) {
+    // A scene that keeps an eye on the loudspeaker.
+    struct Listener : Scene {
+        const eng::Audio* audio = nullptr;
+        void start(Services& s) override { audio = &s.audio; }
+    };
+    Engine engine(headless());
+    engine.start(std::make_unique<Listener>());
+    const eng::Audio& audio = *static_cast<Listener&>(engine.currentScene()).audio;
+    const auto press = [&](const std::string& action) {
+        engine.getInput().simulate(action, true);
+        engine.step();
+        engine.getInput().simulate(action, false);
+    };
+    CHECK(!audio.isMuted());
+    press("mute");
+    CHECK(audio.isMuted());
+
+    // Draw the reminder on the screen.
+    engine.draw(1);
+    press("debug_pause");
+    press("mute");
+    CHECK(!audio.isMuted());
+}

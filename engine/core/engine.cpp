@@ -76,6 +76,9 @@ bool Engine::handleEngineKeys() {
     // off.
     if (input.consume("debug")) showBodies = !showBodies;
 
+    // F4 switches the sound off and on, which your neighbours will like.
+    if (input.consume("mute")) audio.setMuted(!audio.isMuted());
+
     // F2 stops the game, or lets it go on.
     if (input.consume("debug_pause")) {
         paused = !paused;
@@ -86,9 +89,10 @@ bool Engine::handleEngineKeys() {
     }
 
     // During a pause, a click chooses something to inspect. It is not meant for
-    // the game, so we take the game's own "click" away as well.
-    if (paused && input.consume("debug_select")) {
-        input.consume("click");
+    // the game, so forget whatever else that mouse button does, such as
+    // shooting.
+    if (paused && input.pressed("debug_select")) {
+        input.forgetKeysOf("debug_select");
         inspector.select(scene->world, scene->world.camera.toWorld(input.mouse()));
     }
 
@@ -161,6 +165,15 @@ void Engine::draw(float alpha) {
     drawSprites(scene->world, renderer, alpha);
     if (showBodies) drawBodies(scene->world, renderer, alpha);
     scene->drawOverlay(renderer);
+
+    // Remind people that the sound is off, in the bottom right corner. It is
+    // easy to forget, and then to look for a mistake that is not there.
+    if (audio.isMuted()) {
+        const std::string text = "MUTED  F4: sound on";
+        const Vec2 corner = renderer.screenSize() - Vec2{Renderer::textWidth(text, 2) + 16, 32};
+        renderer.fillScreenRect({corner.x, corner.y, renderer.screenSize().x - corner.x, 32}, {0, 0, 0, 200});
+        renderer.drawText(corner + Vec2{8, 8}, text, 2, {255, 220, 90, 255});
+    }
 
     // Say that the game is paused, in the top right corner. Otherwise somebody
     // who pressed F2 by accident would think that it had crashed.

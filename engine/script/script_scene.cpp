@@ -5,6 +5,8 @@
 
 #include "script/script_scene.hpp"
 
+#include <algorithm>
+
 // For services.input, which is used in update().
 #include "services/input.hpp"
 
@@ -20,7 +22,7 @@ ScriptScene::ScriptScene(std::filesystem::path f, std::string level)
 // "world" and "physics" are inherited from Scene, so we can simply use them.
 void ScriptScene::start(Services& services) {
     // Now that we have the Services, we can create the scripts.
-    scripts = std::make_unique<Scripts>(services, world, physics, folder);
+    scripts = std::make_unique<Scripts>(services, world, physics, background, folder);
 
     // If this fails, the player sees the error message, and can press R to try
     // again after it has been fixed.
@@ -52,6 +54,25 @@ void ScriptScene::drawOverlay(Renderer& renderer) {
         renderer.drawText({18, y + 2}, text, 3, {0, 0, 0, 160});  // shadow
         renderer.drawText({16, y}, text, 3);
         y += 32;
+    }
+
+    // Then the text that has a place of its own.
+    for (const auto& [slot, item] : scripts->texts()) {
+        // The place is the middle of the text. So go back by half of its size,
+        // to find the corner where the drawing begins. A letter is as high as
+        // it is wide.
+        const Vec2 size{Renderer::textWidth(item.text, item.size), Renderer::textWidth("x", item.size)};
+        const Vec2 room = renderer.screenSize() - size;
+
+        // Keep all of it on the screen. So a script can write x = 0 for "as far
+        // to the left as possible". std::max comes last, so that a text which
+        // is too long shows at least its beginning.
+        const Vec2 corner{
+            std::max(0.0f, std::min(item.place.x * renderer.screenSize().x - size.x / 2, room.x)),
+            std::max(0.0f, std::min(item.place.y * renderer.screenSize().y - size.y / 2, room.y))};
+        const float shadow = std::max(1.0f, item.size / 2);
+        renderer.drawText(corner + Vec2{shadow, shadow}, item.text, item.size, {0, 0, 0, 160});
+        renderer.drawText(corner, item.text, item.size, item.color);
     }
 
     // Show script errors in the game, where they cannot be missed. The first

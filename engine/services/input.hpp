@@ -45,7 +45,9 @@ public:
     // "Mouse Right" and "Mouse Middle". This lets either one fire:
     //
     //     input.bind("shoot", {"X", "Mouse Left"});
-    void bind(const std::string& action, const std::vector<std::string>& keys);
+    //
+    // Returns false if one of the names does not exist. The others still work.
+    bool bind(const std::string& action, const std::vector<std::string>& keys);
 
     // Returns true while the action is being held.
     bool down(const std::string& action) const;
@@ -74,6 +76,11 @@ public:
     // Returns the same as pressed(), and then forgets the press, so that nobody
     // else sees it. The engine uses it for its own keys, such as F1.
     bool consume(const std::string& action);
+
+    // Forgets every press that may have come from the same keys as this action.
+    // One mouse button can mean "click" to the game, "shoot" to a script, and
+    // "inspect" to the engine. This lets the engine keep it for itself.
+    void forgetKeysOf(const std::string& action);
 
     // Reads new events from the operating system. The engine calls this once
     // per frame. Games do not need to. The Renderer is needed for the mouse,

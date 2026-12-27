@@ -201,10 +201,10 @@ static void updateInstances(ScriptState& s) {
 // a mistake: ".world = world" means "set the member called world".
 //
 // std::move(folder) hands over the text of the path, to save a copy.
-Scripts::Scripts(Services services, World& world, Physics& physics, fs::path folder)
+Scripts::Scripts(Services services, World& world, Physics& physics, Color& background, fs::path folder)
     : state(new ScriptState{.lua = {}, .services = services, .world = world, .physics = physics,
-                            .folder = std::move(folder), .classes = {}, .instances = {}, .hud = {},
-                            .errors = {}, .levelName = {}, .nextLevel = {}}) {
+                            .background = background, .folder = std::move(folder), .classes = {},
+                            .instances = {}, .hud = {}, .texts = {}, .errors = {}, .levelName = {}, .nextLevel = {}}) {
     // Lua's own functions come in groups. We choose which ones to offer.
     //
     // No "io" or "os" library: a downloaded game cannot touch your files.
@@ -227,6 +227,7 @@ const std::string& Scripts::error() const {
 }
 
 const std::map<std::string, std::string>& Scripts::hud() const { return state->hud; }
+const std::map<std::string, HudText>& Scripts::texts() const { return state->texts; }
 
 // Called from C++, so there is no Lua around to catch a mistake.
 EntityId Scripts::spawn(const std::string& prefab, Vec2 position) {
@@ -344,6 +345,7 @@ bool Scripts::loadLevel(const std::string& name) {
         // Forget the old scripts, the old text, and the old mistakes.
         s.instances.clear();
         s.hud.clear();
+        s.texts.clear();
         std::erase_if(s.errors, [](const auto& item) { return item.first == "level"; });
 
         // ...and in with the new. The world takes each entity out of our list.

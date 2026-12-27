@@ -25,6 +25,17 @@
 
 namespace eng {
 
+// One piece of text that a script has put on the screen with hud.text().
+//
+// Scripts do not deal with pixels. So the place is a part of the screen: 0 is
+// the left or the top, 1 is the right or the bottom, and 0.5 is the middle.
+struct HudText {
+    std::string text;
+    Vec2 place{0.5f, 0.5f};
+    float size = 4;  // how much the tiny font is enlarged
+    Color color;
+};
+
 // Everything the script layer remembers. It is defined in script_state.hpp.
 //
 // Compiling anything that touches Lua is slow. So this header only mentions the
@@ -44,9 +55,11 @@ struct ScriptState;
 // level with a mistake in it is not loaded at all, so the old level carries on.
 class Scripts {
 public:
-    // Starts Lua, and offers the world and the physics to the scripts. Both
-    // must outlive this object. "folder" is where the game's Lua files are.
-    Scripts(Services services, World& world, Physics& physics, std::filesystem::path folder);
+    // Starts Lua, and offers these parts of the scene to the scripts. All of
+    // them must outlive this object. "folder" is where the game's Lua files
+    // are.
+    Scripts(Services services, World& world, Physics& physics, Color& background,
+            std::filesystem::path folder);
 
     // Shuts Lua down. The body is in the .cpp file, where ScriptState is known.
     ~Scripts();
@@ -79,6 +92,9 @@ public:
 
     // Returns the lines of text that scripts have set with hud.set().
     const std::map<std::string, std::string>& hud() const;
+
+    // Returns the text that scripts have placed with hud.text().
+    const std::map<std::string, HudText>& texts() const;
 
     // Returns the values that this entity's script remembers, one on each line,
     // or nothing if it has no script. Values that belong to the script's own

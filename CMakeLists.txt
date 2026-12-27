@@ -109,13 +109,19 @@ target_link_libraries(platformer PRIVATE engine)
 target_compile_definitions(platformer PRIVATE
     GAME_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/samples/platformer")
 
-# The starter is an almost empty game. To make a game of your own, copy its
-# folder, copy these lines, and change "starter" to your game's name in all of
-# them.
+# The starter is an almost empty game in C++. To make a game of your own, copy
+# its folder, copy these lines, and change "starter" to your game's name in all
+# of them.
 add_executable(starter samples/starter/main.cpp)
 target_link_libraries(starter PRIVATE engine)
 target_compile_definitions(starter PRIVATE
     GAME_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/samples/starter")
+
+# The same in Lua, for games that are mostly made of scripts.
+add_executable(starter_lua samples/starter_lua/main.cpp)
+target_link_libraries(starter_lua PRIVATE engine)
+target_compile_definitions(starter_lua PRIVATE
+    GAME_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/samples/starter_lua")
 
 # Finally, the tests, which have a recipe of their own.
 enable_testing()

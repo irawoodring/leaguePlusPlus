@@ -64,7 +64,7 @@ static Rect readRect(const sol::table& t) {
 //
 // std::clamp keeps each of them between 0 and 255. Without that, 256 would not
 // fit into 8 bits, and would turn into 0.
-static Color readColor(const sol::table& t) {
+Color readColor(const sol::table& t) {
     // We need the same steps for all four, so they go into a small lambda. A
     // number that is left out counts as 255.
     const auto channel = [&](int i) {

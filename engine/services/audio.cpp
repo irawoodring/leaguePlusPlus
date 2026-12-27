@@ -146,6 +146,13 @@ void Audio::stopMusic() {
     if (musicVoice) SDL_ClearAudioStream(musicVoice);
 }
 
+// The loudspeaker has a volume of its own, on top of the volume of each voice.
+// So one line is enough to silence them all.
+void Audio::setMuted(bool mute) {
+    muted = mute;
+    if (device) SDL_SetAudioDeviceGain(device, muted ? 0.0f : 1.0f);
+}
+
 // HOW MUSIC REPEATS
 // A voice is like a pipe. We pour sound in at one end, and the loudspeaker
 // takes it out at the other. If the pipe ever runs dry, there is silence. So we

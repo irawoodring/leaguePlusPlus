@@ -9,7 +9,8 @@ window, input, drawing and sound, Box2D for physics, and Lua for game scripts.
 
 **New here?** [Set up your computer](docs/setup.md), play the two games, and then
 follow the [reading order](#reading-order). After that, try the
-[assignments](assignments/README.md).
+[assignments](assignments/README.md). For a whole course, there is a
+[schedule for 14 weeks](docs/schedule.md).
 
 ## Build and run
 
@@ -37,6 +38,7 @@ The debug build is slower, but it catches most memory errors and shows the line.
 | F2 | Pause, or go on |
 | Click, during a pause | Inspect something: its position, its speed, and what its script remembers |
 | F3 | Pause, and move forward by one step (1/60 of a second) |
+| F4 | Sound off, or on again |
 | Escape | Quit |
 
 **Try this first:** run the platformer, change `jump_speed` in
@@ -91,7 +93,7 @@ You do not need to understand everything at once. Each step builds on the last.
 | Templates, and Lua's tables | `engine/script/script_state.hpp` |
 | Writing a script in Lua | `samples/platformer/scripts/player.lua` |
 | Making a level | `samples/platformer/levels/level1.lua` |
-| Beginning a game of your own | `samples/starter/main.cpp` |
+| Beginning a game of your own | `samples/starter/main.cpp`, or `samples/starter_lua/scripts/player.lua` |
 | Tests and macros | `tests/check.hpp` |
 | CMake, libraries and linking | `CMakeLists.txt` |
 
@@ -101,14 +103,14 @@ Each folder uses only the folders below it.
 
 | Folder | What it does | Course week |
 |---|---|---|
-| `samples/` | Pong (all C++), a platformer (all Lua), and an empty starter | 6, 11 |
-| `engine/script/` | Runs Lua, and decides what Lua may do | 9-11 |
-| `engine/core/` | The main loop, and scenes | 2, 4 |
-| `engine/systems/` | Physics, and drawing sprites | 7-8 |
-| `engine/world/` | Entities, and what they are made of | 5 |
+| `samples/` | Pong (all C++), a platformer (all Lua), and two almost empty starters | 1, 2, 6, 9-11 |
+| `engine/script/` | Runs Lua, and decides what Lua may do | 10-11 |
+| `engine/core/` | The main loop, scenes, and the inspector | 2, 4, 6 |
+| `engine/systems/` | Physics, and drawing sprites | 3, 7-8 |
+| `engine/world/` | Entities, and what they are made of | 5, 10 |
 | `engine/services/` | Renderer, input, audio, assets | 3, 4, 12 |
-| `engine/platform/` | Window, clock, log | 1-2 |
-| `engine/math/` | Vectors and shapes | 3, 6 |
+| `engine/platform/` | Window, clock, log | 2, 4 |
+| `engine/math/` | Vectors and shapes | 2-3 |
 
 One pass of the loop, from `Engine::step()`:
 
@@ -174,10 +176,15 @@ return Thing
 | `physics.raycast(x, y, dx, dy)` | id, x, y, nx, ny, or nil. Ignores sensors |
 | `input.axis("horizontal")`, `input.down(action)`, `input.pressed(action)` | The mouse buttons are `"click"` and `"right_click"` |
 | `input.mouse()` | Returns x, y in the world, in metres |
+| `input.bind(action, { "X", "Mouse Left" })` | Chooses the keys for an action |
 | `audio.play(file, volume)` | Plays a sound once |
 | `audio.play_music(file, volume)`, `audio.stop_music()` | Repeats until it is stopped, also in the next level |
 | `camera.move(x, y)`, `camera.position()` | |
-| `hud.set(slot, text)`, `log(text)` | |
+| `camera.zoom(amount)` | 1 is normal, and 2 is twice as large |
+| `world.background({ r, g, b })` | The colour behind everything |
+| `hud.set(slot, text)` | A line in the list at the top left |
+| `hud.text(slot, text, { x = 0.5, y = 0.5, size = 4, color = { r, g, b } })` | Anywhere. x and y go from 0 to 1, and you can leave out any of the options |
+| `hud.clear(slot)`, `log(text)` | |
 | `game.load_level(name)` | Values stored in `game` survive level changes |
 
 Entities are described in `prefabs.lua`, and maps are drawn as text in `levels/`.

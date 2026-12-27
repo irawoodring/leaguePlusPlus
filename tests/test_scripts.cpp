@@ -526,3 +526,96 @@ TEST(scripts, can_play_music) {
     CHECK(game.hud("done") == "yes");
     CHECK(game.scene().getScripts().error().empty());
 }
+
+// Text with a place of its own. Every option can be left out.
+TEST(scripts, can_put_text_anywhere) {
+    TinyGame game("local T = {}\n"
+                  "function T:start()\n"
+                  "  hud.text('plain', 'Hello')\n"
+                  "  hud.text('end', 'GAME OVER', { x = 0, y = 1, size = 8, color = { 255, 0, 0 } })\n"
+                  "  hud.text('long', string.rep('x', 500))\n"
+                  "  hud.set('gone', 'a')\n"
+                  "  hud.clear('gone')\n"
+                  "  hud.set('moved', 'in the list')\n"
+                  "  hud.text('moved', 'somewhere else')\n"
+                  "end\n"
+                  "return T\n");
+    game.step();
+    CHECK(game.scene().getScripts().error().empty());
+
+    const auto& texts = game.scene().getScripts().texts();
+    CHECK(texts.size() == 4);
+    CHECK(texts.at("plain").place.x == 0.5f);
+    CHECK(texts.at("end").place.y == 1);
+    CHECK(texts.at("end").size == 8);
+    CHECK(texts.at("end").color.g == 0);
+
+    // One slot is never in both places.
+    CHECK(game.scene().getScripts().hud().empty());
+
+    // Even the text that is far too long must be drawn without trouble.
+    game.engine->draw(1);
+
+    // A new level begins with an empty screen.
+    game.rewriteScript("return {}");
+    game.scene().getScripts().reloadChangedFiles();
+    game.scene().getScripts().restartLevel();
+    CHECK(game.scene().getScripts().texts().empty());
+}
+
+// How the game looks can be decided in Lua as well.
+TEST(scripts, can_change_background_and_zoom) {
+    TinyGame game("local T = {}\n"
+                  "function T:start()\n"
+                  "  world.background({ 10, 20, 30 })\n"
+                  "  camera.zoom(2)\n"
+                  "end\n"
+                  "return T\n");
+    game.step();
+    CHECK(game.scene().background.r == 10);
+    CHECK(game.scene().background.b == 30);
+    CHECK(game.scene().world.camera.pixelsPerUnit == 128);
+}
+
+// A script chooses its own keys. The mistakes must be explained, and must not
+// stop the engine.
+TEST(scripts, can_choose_keys) {
+    //
+    // The extra curly brackets close this game before the next one begins. When
+    // a Window closes, it shuts down SDL for the whole program. So there must
+    // never be two games at the same time.
+    {
+        TinyGame good("local T = {}\n"
+                      "function T:start() input.bind('shoot', { 'X', 'Mouse Left' }) end\n"
+                      "return T\n");
+        good.step();
+        CHECK(good.scene().getScripts().error().empty());
+    }
+
+    // Each of these is wrong in a different way.
+    for (const std::string& mistake : std::vector<std::string>{"input.bind('shoot', { 'Mouse Lefft' })", "input.bind('shoot', 'X')",
+                                      "input.bind('shoot', { {} })", "camera.zoom(0)",
+                                      "hud.text('a', 'b', { size = 0 })", "hud.text('a', 'b', { x = 'left' })"}) {
+        TinyGame bad("local T = {}\nfunction T:start() " + mistake + " end\nreturn T\n");
+        bad.step();
+        CHECK(!bad.scene().getScripts().error().empty());
+    }
+}
+
+// The starter must work, because students begin with a copy of it.
+TEST(scripts, the_lua_starter_can_be_played) {
+    Config config;
+    config.headless = true;
+    Engine engine(config);
+    engine.start(std::make_unique<ScriptScene>(STARTER_LUA_FOLDER, "level1"));
+    auto& scene = static_cast<ScriptScene&>(engine.currentScene());
+    const float before = scene.world.findTag("player")->transform.position.x;
+
+    // Walk to the right for long enough to reach the wall, which stops us.
+    engine.getInput().simulate("right", true);
+    for (int i = 0; i < 60; ++i) engine.step();
+    CHECK_NEAR(scene.world.findTag("player")->transform.position.x, before + 6, 0.2f);
+    for (int i = 0; i < 180; ++i) engine.step();
+    CHECK_NEAR(scene.world.findTag("player")->transform.position.x, 18.6f, 0.1f);
+    CHECK(scene.getScripts().error().empty());
+}

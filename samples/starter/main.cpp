@@ -20,7 +20,7 @@
 // - Spawn a second square, and use separation() from math/shapes.hpp to notice
 //   when the two touch.
 //
-// For a game written in Lua, begin with a copy of samples/platformer instead.
+// For a game written in Lua, begin with a copy of samples/starter_lua instead.
 
 #include <memory>
 #include <string>

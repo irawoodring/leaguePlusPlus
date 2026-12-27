@@ -31,7 +31,8 @@ target_include_directories(engine_tests PRIVATE ${PROJECT_SOURCE_DIR}/samples/po
 # Tell the tests where to find the games' files.
 target_compile_definitions(engine_tests PRIVATE
     PLATFORMER_FOLDER="${PROJECT_SOURCE_DIR}/samples/platformer"
-    PONG_FOLDER="${PROJECT_SOURCE_DIR}/samples/pong")
+    PONG_FOLDER="${PROJECT_SOURCE_DIR}/samples/pong"
+    STARTER_LUA_FOLDER="${PROJECT_SOURCE_DIR}/samples/starter_lua")
 
 # A new group of tests needs its name in this list too. Then it shows up as a
 # line of its own when you run CTest, and runs at the same time as the others.
@@ -54,7 +55,8 @@ endforeach()
 add_test(NAME run_pong COMMAND pong --headless --frames 120)
 add_test(NAME run_platformer COMMAND platformer --headless --frames 120)
 add_test(NAME run_starter COMMAND starter --headless --frames 120)
+add_test(NAME run_starter_lua COMMAND starter_lua --headless --frames 120)
 
 # Even if these programs return 0, an error in their output is a failure.
-set_tests_properties(run_pong run_platformer run_starter PROPERTIES
+set_tests_properties(run_pong run_platformer run_starter run_starter_lua PROPERTIES
     TIMEOUT 60 FAIL_REGULAR_EXPRESSION "\\[error\\]")

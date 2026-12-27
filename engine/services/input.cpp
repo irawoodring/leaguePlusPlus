@@ -58,13 +58,15 @@ Input::Input() {
     bind("debug_pause", {"F2"});
     bind("debug_step", {"F3"});
     bind("debug_select", {"Mouse Left"});
+    bind("mute", {"F4"});
     bind("quit", {"Escape"});
 }
 
 // Turns names such as "Space" into numbers, and stores them.
-void Input::bind(const std::string& action, const std::vector<std::string>& keys) {
+bool Input::bind(const std::string& action, const std::vector<std::string>& keys) {
     // A new, empty list, which the loop below fills.
     std::vector<int> codes;
+    bool allFound = true;
 
     // A RANGE-BASED FOR LOOP: "for each key in keys". It is shorter and safer
     // than counting with an index, because it cannot run off the end.
@@ -73,17 +75,19 @@ void Input::bind(const std::string& action, const std::vector<std::string>& keys
 
         // Report a spelling mistake, rather than having a key that silently
         // does nothing.
-        if (code == SDL_SCANCODE_UNKNOWN)
+        if (code == SDL_SCANCODE_UNKNOWN) {
             logError("Unknown key name '" + key + "' for action '" + action + "'");
-        else
-
+            allFound = false;
+        } else {
             // push_back adds one item to the end of a vector.
             codes.push_back(code);
+        }
     }
 
     // Square brackets on a map mean "the entry for this key". It is created if
     // it did not exist, and replaced if it did.
     bindings[action] = codes;
+    return allFound;
 }
 
 // Held by a test, or by a real key.
@@ -114,6 +118,20 @@ bool Input::pressed(const std::string& action) const { return justPressed.contai
 // erase() also tells us how many things it has removed. Here that is 1 if the
 // action was in the set, and 0 if it was not.
 bool Input::consume(const std::string& action) { return justPressed.erase(action) > 0; }
+
+// Compare the keys of this action with those of every other action. If they
+// share one, forget the press.
+void Input::forgetKeysOf(const std::string& action) {
+    const auto found = bindings.find(action);
+    if (found == bindings.end()) return;
+    const std::vector<int>& taken = found->second;
+
+    for (const auto& [other, keys] : bindings) {
+        const bool shared = std::ranges::any_of(
+            keys, [&](int key) { return std::ranges::find(taken, key) != taken.end(); });
+        if (shared) justPressed.erase(other);
+    }
+}
 
 // Pressing both directions at once gives 1 - 1 = 0, so the player stands still
 // instead of favouring one side.

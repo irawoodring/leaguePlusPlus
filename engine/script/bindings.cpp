@@ -135,6 +135,11 @@ static void bindWorld(ScriptState& s) {
         const auto channel = [](int v) { return static_cast<std::uint8_t>(std::clamp(v, 0, 255)); };
         needSprite(s, id).tint = {channel(r), channel(g), channel(b), 255};
     };
+
+    // The colour behind everything. It stays until somebody changes it.
+    //
+    // In Lua:  world.background({ 20, 20, 40 })
+    world["background"] = [&s](const sol::table& color) { s.background = readColor(color); };
 }
 
 // Gives Lua the "physics" table.
@@ -228,6 +233,23 @@ void bindEngine(ScriptState& s) {
     input["pressed"] = [&s](const std::string& action) { return s.services.input.pressed(action); };
     input["axis"] = [&s](const std::string& name) { return s.services.input.axis(name); };
 
+    // Chooses the keys for an action. The names are the same as in C++. See
+    // Input::bind().
+    //
+    // In Lua:  input.bind("shoot", { "X", "Mouse Left" })
+    input["bind"] = [&s](const std::string& action, const sol::object& keys) {
+        // Forgetting the curly brackets is an easy mistake, so explain it.
+        if (!keys.is<sol::table>())
+            throw std::runtime_error("the keys must be a list, such as { \"X\" }");
+
+        // Turn the Lua list into a C++ one. Lua counts from 1.
+        const sol::table list = keys.as<sol::table>();
+        std::vector<std::string> names;
+        for (std::size_t i = 1; i <= list.size(); ++i) names.push_back(requireField<std::string>(list, i));
+        if (!s.services.input.bind(action, names))
+            throw std::runtime_error("there is no such key for the action '" + action + "'");
+    };
+
     // Where the mouse is, in metres. Scripts never deal with pixels, so we ask
     // the camera to convert it here.
     //
@@ -269,11 +291,53 @@ void bindEngine(ScriptState& s) {
         return std::make_tuple(s.world.camera.center.x, s.world.camera.center.y);
     };
 
+    // 1 is the normal size, 2 makes everything twice as large, and 0.5 shows
+    // twice as much of the world.
+    camera["zoom"] = [&s](float zoom) {
+        // Zero would mean that the whole world fits into one point.
+        if (!(zoom > 0)) throw std::runtime_error("the zoom must be more than zero");
+        s.world.camera.pixelsPerUnit = Camera{}.pixelsPerUnit * zoom;
+    };
+
     // Each piece of text has a name (its "slot"). Setting it again replaces it.
     sol::table hud = s.lua.create_named_table("hud");
 
     // In Lua:  hud.set("coins", "Coins 3")
-    hud["set"] = [&s](const std::string& slot, const std::string& text) { s.hud[slot] = text; };
+    //
+    // A slot is either in the list or in a place of its own, and never in both.
+    hud["set"] = [&s](const std::string& slot, const std::string& text) {
+        s.texts.erase(slot);
+        s.hud[slot] = text;
+    };
+
+    // Puts text anywhere on the screen. Without options, it is in the middle.
+    //
+    // In Lua:
+    //
+    //     hud.text("end", "GAME OVER", { y = 0.3, color = { 255, 0, 0 } })
+    //
+    // The options are a table with names. That is easier to read than a long
+    // row of numbers, and you can leave out whatever you do not need.
+    hud["text"] = [&s](const std::string& slot, const std::string& text, sol::optional<sol::table> options) {
+        HudText item;
+        item.text = text;
+        if (options) {
+            item.place.x = readField<float>(*options, "x", item.place.x);
+            item.place.y = readField<float>(*options, "y", item.place.y);
+            item.size = readField<float>(*options, "size", item.size);
+            const sol::table color = readField<sol::table>(*options, "color", sol::lua_nil);
+            if (color.valid()) item.color = readColor(color);
+        }
+        if (!(item.size > 0)) throw std::runtime_error("the size of a text must be more than zero");
+        s.hud.erase(slot);
+        s.texts[slot] = item;
+    };
+
+    // Takes a text away again, wherever it is.
+    hud["clear"] = [&s](const std::string& slot) {
+        s.hud.erase(slot);
+        s.texts.erase(slot);
+    };
 
     // `game` is also an ordinary table. Values kept in it survive level
     // changes.

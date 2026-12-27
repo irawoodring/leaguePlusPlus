@@ -26,6 +26,7 @@
 #include <string>
 
 // Our own headers, for the parts of the engine that scripts can reach.
+#include "script/scripts.hpp"
 #include "services/services.hpp"
 #include "systems/physics.hpp"
 #include "world/world.hpp"
@@ -63,11 +64,12 @@ struct ScriptState {
     // destroyed last. Every sol::table below refers to it.
     sol::state lua;
 
-    // The parts of the engine that scripts may use. World and Physics are
-    // references, because they belong to the Scene.
+    // The parts of the engine that scripts may use. World, Physics and the
+    // background are references, because they belong to the Scene.
     Services services;
     World& world;
     Physics& physics;
+    Color& background;
 
     // Where the game's Lua files are.
     std::filesystem::path folder;
@@ -77,7 +79,10 @@ struct ScriptState {
     std::map<EntityId, ScriptInstance> instances;
 
     // HUD stands for "heads-up display": the text on top of the game.
+    // "hud" is the list at the top left, and "texts" are in places of their
+    // own.
     std::map<std::string, std::string> hud;
+    std::map<std::string, HudText> texts;
     std::map<std::string, std::string> errors;  // the latest from each script
     std::string levelName;                      // what restartLevel() loads
     std::optional<std::string> nextLevel;       // set by game.load_level()
@@ -140,6 +145,10 @@ void bindEngine(ScriptState& state);
 // in the description. It is defined in prefab.cpp, as is spawnPrefab().
 Entity makePrefab(ScriptState& state, const sol::table& prefabs, const std::string& name,
                   Vec2 position, int repeatX = 1);
+
+// Reads a colour, such as { 255, 0, 0 }. A number that is left out counts as
+// 255. It is defined in prefab.cpp too.
+Color readColor(const sol::table& t);
 
 // Makes a prefab and adds it to the world. Returns the new entity's id.
 EntityId spawnPrefab(ScriptState& state, const std::string& name, Vec2 position);

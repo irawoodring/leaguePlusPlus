@@ -66,6 +66,11 @@ public:
     // Returns the music that is playing now, or null if there is none.
     const Sound* currentMusic() const { return music; }
 
+    // Switches all sound off, or on again. Everything carries on silently, so
+    // the music is in the right place when it comes back.
+    void setMuted(bool mute);
+    bool isMuted() const { return muted; }
+
     // Keeps the music going. The engine calls this once per picture. Games do
     // not need to.
     void update();
@@ -82,6 +87,7 @@ private:
     // free one. And the piece that it repeats, which belongs to somebody else.
     SDL_AudioStream* musicVoice = nullptr;
     const Sound* music = nullptr;
+    bool muted = false;
 };
 
 }  // namespace eng
