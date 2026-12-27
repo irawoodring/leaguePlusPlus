@@ -40,6 +40,10 @@ Then add a typing mistake and save again.
 
 ## Reading order
 
+**New to C++ or CMake?** Start with the [slides](docs/cpp_slides.md). They explain
+just enough to follow this code. They are written for [Marp](https://marp.app),
+but you can read them as an ordinary Markdown file too.
+
 You do not need to understand everything at once. Each step builds on the last.
 
 1. `engine/math/vec2.hpp`: the basics of C++, in the smallest useful file.
