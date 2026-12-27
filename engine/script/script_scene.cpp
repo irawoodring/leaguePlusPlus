@@ -1,4 +1,7 @@
-// script_scene.cpp: passes calls from the engine on to the scripts.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: engine/script/script_scene.cpp
+//
+// Passes calls from the engine on to the scripts.
 
 #include "script/script_scene.hpp"
 
@@ -11,14 +14,13 @@ namespace eng {
 ScriptScene::ScriptScene(std::filesystem::path f, std::string level)
     : folder(std::move(f)), firstLevel(std::move(level)) {}
 
-// "world" and "physics" are inherited from Scene,
-// so we can simply use them.
+// "world" and "physics" are inherited from Scene, so we can simply use them.
 void ScriptScene::start(Services& services) {
     // Now that we have the Services, we can create the scripts.
     scripts = std::make_unique<Scripts>(services, world, physics, folder);
 
-    // If this fails, the player sees the error message, and can press R
-    // to try again after it has been fixed.
+    // If this fails, the player sees the error message, and can press R to try
+    // again after it has been fixed.
     scripts->loadLevel(firstLevel);
 }
 
@@ -33,16 +35,14 @@ void ScriptScene::onContact(Services&, const Contact& contact) { scripts->onCont
 
 // This runs after the world has been drawn, so the text ends up on top.
 //
-// One line of text for each entry in the HUD. A std::map
-// keeps its entries in alphabetical order, so the lines
-// always appear in the same order.
+// One line of text for each entry in the HUD. A std::map keeps its entries in
+// alphabetical order, so the lines always appear in the same order.
 void ScriptScene::drawOverlay(Renderer& renderer) {
     // Start 16 pixels from the top, and move down 32 for each line.
     float y = 16;
     for (const auto& [slot, text] : scripts->hud()) {
-        // The same text twice: a dark copy, slightly to one
-        // side, and then the white one on top. That makes it
-        // readable on any background.
+        // The same text twice: a dark copy, slightly to one side, and then the
+        // white one on top. That makes it readable on any background.
         renderer.drawText({18, y + 2}, text, 3, {0, 0, 0, 160});  // shadow
         renderer.drawText({16, y}, text, 3);
         y += 32;
@@ -55,16 +55,16 @@ void ScriptScene::drawOverlay(Renderer& renderer) {
     // Everything is fine, so there is no panel to draw.
     if (error.empty()) return;
 
-    // Long messages must be split into lines. Work out how many letters
-    // fit across the screen, and show at most six lines of them.
+    // Long messages must be split into lines. Work out how many letters fit
+    // across the screen, and show at most six lines of them.
     const Vec2 screen = renderer.screenSize();
     const std::size_t perLine = static_cast<std::size_t>((screen.x - 32) / Renderer::textWidth("x", 2));
 
     // At most this many letters, however long the message is.
     const std::string message = error.substr(0, perLine * 6);
 
-    // Dividing whole numbers drops the remainder, so we add one
-    // for the last, shorter line.
+    // Dividing whole numbers drops the remainder, so we add one for the last,
+    // shorter line.
     const float lines = static_cast<float>(1 + message.size() / perLine);
     const float height = 32 + lines * 20;
 
@@ -74,8 +74,8 @@ void ScriptScene::drawOverlay(Renderer& renderer) {
     // Start a little way inside the panel.
     float lineY = screen.y - height + 16;
 
-    // substr(start, length) cuts out one piece of the text. Each turn
-    // moves on by one full line, and 20 pixels down.
+    // substr(start, length) cuts out one piece of the text. Each turn moves on
+    // by one full line, and 20 pixels down.
     for (std::size_t i = 0; i < message.size(); i += perLine, lineY += 20) {
         renderer.drawText({16, lineY}, message.substr(i, perLine));
     }

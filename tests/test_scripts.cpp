@@ -1,14 +1,15 @@
-// test_scripts.cpp: checks that Lua works, and
-// above all that it fails well.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: tests/test_scripts.cpp
 //
-// Anybody can write a script, and everybody makes mistakes. Most of these
-// tests give the engine a bad script on purpose. The engine must survive
-// it, and explain what was wrong.
+// Checks that Lua works, and above all that it fails well.
+//
+// Anybody can write a script, and everybody makes mistakes. Most of these tests
+// give the engine a bad script on purpose. The engine must survive it, and
+// explain what was wrong.
 //
 // HOW THE TINY SCRIPTS ARE WRITTEN
-// They are Lua code, inside C++ text. "\n" starts a new line.
-// C++ joins pieces of text that follow one another, so a script
-// can be spread over many lines.
+// They are Lua code, inside C++ text. "\n" starts a new line. C++ joins pieces
+// of text that follow one another, so a script can be spread over many lines.
 
 #include <chrono>
 #include <filesystem>
@@ -20,21 +21,26 @@
 #include "core/engine.hpp"
 #include "script/script_scene.hpp"
 
-// Bring in the engine's names, and give the file
-// system library a short one.
-using namespace eng;
+// The names that we use from the engine.
+using eng::Camera;
+using eng::Config;
+using eng::Engine;
+using eng::Entity;
+using eng::ScriptScene;
+
+// A short nickname for the file system library.
 namespace fs = std::filesystem;
 
 namespace {
 
-// A whole game, with one script, a few prefabs, and one small level.
-//
 // Makes a small Lua game in a temporary folder, and deletes it afterwards.
+//
+// A whole game, with one script, a few prefabs, and one small level.
 struct TinyGame {
     fs::path folder;
 
-    // A pointer, so that we decide when it is created and destroyed. The
-    // files have to exist before the engine starts.
+    // A pointer, so that we decide when it is created and destroyed. The files
+    // have to exist before the engine starts.
     std::unique_ptr<Engine> engine;
 
     // Use the time to make up a folder name that nobody else is using.
@@ -49,15 +55,14 @@ struct TinyGame {
         // The script under test. The test decides what is in it.
         write("scripts/thing.lua", script);
 
-        // A thing with the script, a floor, and a
-        // prefab with a mistake in it.
+        // A thing with the script, a floor, and a prefab with a mistake in it.
         write("prefabs.lua",
               "return { thing = { tag='thing', script='thing', body={ type='dynamic', gravity=0 } },"
               " floor = { tag='floor', merge=true, body={ type='static' } },"
               " typo = { body={ type='wobbly' } } }");
 
-        // One thing at the top left, and two pieces of
-        // floor with a gap between them.
+        // One thing at the top left, and two pieces of floor with a gap between
+        // them.
         write("levels/one.lua",
               "return { legend={ T='thing', ['#']='floor' }, rows={ 'T    ', '## ##' } }");
 
@@ -68,22 +73,21 @@ struct TinyGame {
         engine->start(std::make_unique<ScriptScene>(folder, "one"));
     }
 
-    // Close the engine first, and then delete the files that it was
-    // using. As this is a destructor, it happens even if the test fails.
+    // Close the engine first, and then delete the files that it was using. As
+    // this is a destructor, it happens even if the test fails.
     ~TinyGame() {
         engine.reset();
         fs::remove_all(folder);
     }
 
-    // An ofstream is a file that you write to with
-    // "<<", just like std::cout.
+    // An ofstream is a file that you write to with "<<", just like std::cout.
     void write(const std::string& file, const std::string& text) const {
         std::ofstream(folder / file) << text;
     }
 
-    // Saves the script again, as you would in your editor. We also move
-    // the time of the file forward, because a test is so fast that the
-    // clock might not have changed at all.
+    // Saves the script again, as you would in your editor. We also move the
+    // time of the file forward, because a test is so fast that the clock might
+    // not have changed at all.
     void rewriteScript(const std::string& text) const {
         const fs::path file = folder / "scripts/thing.lua";
 
@@ -97,11 +101,10 @@ struct TinyGame {
     void step(int count = 1) const { for (int i = 0; i < count; ++i) engine->step(); }
     ScriptScene& scene() const { return static_cast<ScriptScene&>(engine->currentScene()); }
 
-    // What the script has written on the screen. That is how our tiny
-    // scripts tell the test what they have seen.
+    // What the script has written on the screen. That is how our tiny scripts
+    // tell the test what they have seen.
     std::string hud(const std::string& slot) const {
-        // Look up one line of the HUD. If it is
-        // not there, return empty text.
+        // Look up one line of the HUD. If it is not there, return empty text.
         const auto& lines = scene().getScripts().hud();
         const auto found = lines.find(slot);
         return found == lines.end() ? "" : found->second;
@@ -110,8 +113,8 @@ struct TinyGame {
     // The latest mistake that a script has made, if any.
     const std::string& error() const { return scene().getScripts().error(); }
 
-    // npos means "not found". So this is true if
-    // the message contains the text.
+    // Returns true if the error message contains this text. npos means "not
+    // found".
     bool errorHas(const std::string& text) const { return error().find(text) != std::string::npos; }
 };
 
@@ -122,19 +125,17 @@ TEST(scripts, levels_place_entities_and_merge_tiles) {
     // The smallest possible script: a table with nothing in it.
     TinyGame game("return {}");
 
-    // Always check this as well. A test might pass by accident, just
-    // because the script stopped early.
+    // Always check this as well. A test might pass by accident, just because
+    // the script stopped early.
     CHECK(game.error().empty());
     CHECK(game.scene().world.entities().size() == 3);  // the thing and two floors
 
-    // In the first column of the second row from
-    // the bottom: x = 0.5, y = 1.5.
+    // In the first column of the second row from the bottom: x = 0.5, y = 1.5.
     const Entity* thing = game.scene().world.findTag("thing");
     CHECK_NEAR(thing->transform.position.x, 0.5f, 1e-5f);
     CHECK_NEAR(thing->transform.position.y, 1.5f, 1e-5f);
 
-    // Two tiles were joined into one. It is 2 wide,
-    // and its middle is at x = 1.
+    // Two tiles were joined into one. It is 2 wide, and its middle is at x = 1.
     const Entity* floor = game.scene().world.findTag("floor");
     CHECK_NEAR(floor->transform.position.x, 1, 1e-5f);
     CHECK_NEAR(floor->body->size.x, 2, 1e-5f);
@@ -154,8 +155,8 @@ TEST(scripts, start_runs_once_and_update_every_step) {
     //     end
     //     return T
     //
-    // Single quotation marks work for text in Lua as well. They are handy
-    // here, because C++ has already taken the double ones.
+    // Single quotation marks work for text in Lua as well. They are handy here,
+    // because C++ has already taken the double ones.
     TinyGame game("local T = { n = 0 }\n"
                   "function T:start() hud.set('id', tostring(self.id == world.find('thing'))) end\n"
                   "function T:update(dt) self.n = self.n + 1; hud.set('n', tostring(self.n)) end\n"
@@ -178,8 +179,8 @@ TEST(scripts, an_error_names_the_line_and_does_not_crash) {
     // switched off, and the engine carries on.
     game.step(3);
 
-    // The message says which file, and which line.
-    // That is what you need to know.
+    // The message says which file, and which line. That is what you need to
+    // know.
     CHECK(game.errorHas("thing.lua:3"));
 }
 
@@ -201,8 +202,7 @@ TEST(scripts, wrong_argument_types_are_lua_errors) {
     CHECK(!game.error().empty());
 }
 
-// "while true do end" never ends. If this test
-// hangs, the protection is broken.
+// "while true do end" never ends. If this test hangs, the protection is broken.
 TEST(scripts, endless_loops_are_stopped) {
     TinyGame game("local T = {}\nfunction T:update(dt) while true do end end\nreturn T");
     game.step();
@@ -211,11 +211,10 @@ TEST(scripts, endless_loops_are_stopped) {
     CHECK(game.errorHas("ran for too long"));
 }
 
-// io and os would let a script read or delete your
-// files. They must be nil.
+// io and os would let a script read or delete your files. They must be nil.
 TEST(scripts, files_are_out_of_reach) {
-    // The script checks for itself that the dangerous parts are missing.
-    // "a == nil" is true if there is no such thing.
+    // The script checks for itself that the dangerous parts are missing. "a ==
+    // nil" is true if there is no such thing.
     TinyGame game("local T = {}\nfunction T:start()\n"
                   "hud.set('safe', tostring(io == nil and os == nil and require == nil and dofile == nil)) end\n"
                   "return T");
@@ -239,15 +238,14 @@ TEST(scripts, saving_a_fix_restarts_a_broken_script) {
     CHECK(game.hud("state") == "fixed");
 }
 
-// The first script stores a value. The second one never sets it, but
-// should still be able to see it.
+// The first script stores a value. The second one never sets it, but should
+// still be able to see it.
 TEST(scripts, reloading_keeps_each_instances_values) {
     // Version 1 sets self.health to 7 when it starts.
     TinyGame game("local T = {}\nfunction T:start() self.health = 7 end\nreturn T");
     game.step();
 
-    // Version 2 only shows the value. It can only
-    // know it if "self" was kept.
+    // Version 2 only shows the value. It can only know it if "self" was kept.
     game.rewriteScript("local T = {}\nfunction T:update(dt) hud.set('health', tostring(self.health)) end\nreturn T");
     game.step(40);
 
@@ -290,11 +288,11 @@ TEST(scripts, bad_prefabs_are_reported) {
     CHECK(game.errorHas("no prefab named 'unknown'"));
 }
 
-// Destroying yourself in the middle of your own update is a classic way
-// to crash a game. Here it has to work.
+// Destroying yourself in the middle of your own update is a classic way to
+// crash a game. Here it has to work.
 TEST(scripts, scripts_can_destroy_themselves_and_spawn_others) {
-    // In its first update, the script makes a floor, uses it at
-    // once, and then destroys itself.
+    // In its first update, the script makes a floor, uses it at once, and then
+    // destroys itself.
     TinyGame game("local T = {}\nfunction T:update(dt)\n"
                   "local id = world.spawn('floor', 9, 9)\nphysics.set_velocity(id, 0, 0)\n"
                   "world.destroy(self.id) end\nreturn T");
@@ -307,32 +305,30 @@ TEST(scripts, scripts_can_destroy_themselves_and_spawn_others) {
     CHECK(game.scene().world.entities().size() == 3);  // three floors
 }
 
-// Every visit adds one to game.visits, which must
-// survive the change of level.
+// Every visit adds one to game.visits, which must survive the change of level.
 TEST(scripts, levels_can_be_changed_from_lua) {
-    // "game.visits or 0" is 0 the first time, when there is no such
-    // value yet. The script loads the same level again, until it
-    // has been there three times.
+    // "game.visits or 0" is 0 the first time, when there is no such value yet.
+    // The script loads the same level again, until it has been there three
+    // times.
     TinyGame game("local T = {}\nfunction T:start() game.visits = (game.visits or 0) + 1\n"
                   "hud.set('visits', tostring(game.visits))\n"
                   "if game.visits < 3 then game.load_level('one') end end\nreturn T");
     game.step(10);
     CHECK(game.error().empty());
 
-    // The number was kept, although everything in
-    // the level was made again.
+    // The number was kept, although everything in the level was made again.
     CHECK(game.hud("visits") == "3");
     CHECK(game.scene().world.entities().size() == 3);
 }
 
-// A bug that we once had. If a script was broken from the beginning,
-// fixing it ran update(), but never start(). So self.n was missing.
+// A bug that we once had. If a script was broken from the beginning, fixing it
+// ran update(), but never start(). So self.n was missing.
 TEST(scripts, fixing_a_script_that_never_loaded_runs_start) {
     TinyGame game("this is not lua");
     game.step();
 
-    // start() sets self.n to 10, and update() counts up from there.
-    // Without start(), "self.n + 1" would be nil + 1, which is an error.
+    // start() sets self.n to 10, and update() counts up from there. Without
+    // start(), "self.n + 1" would be nil + 1, which is an error.
     game.rewriteScript("local T = {}\nfunction T:start() self.n = 10 end\n"
                        "function T:update(dt) self.n = self.n + 1; hud.set('n', 'at least ' .. (self.n > 10 and 10 or 0)) end\n"
                        "return T");
@@ -358,8 +354,7 @@ TEST(scripts, a_missing_script_loads_once_it_is_created) {
     CHECK(game.hud("state") == "found");
 }
 
-// Four different mistakes. Each needs a message
-// that helps to put it right.
+// Four different mistakes. Each needs a message that helps to put it right.
 TEST(scripts, mistakes_in_a_map_are_explained_and_keep_the_old_level) {
     TinyGame game("return {}");
 
@@ -383,8 +378,7 @@ TEST(scripts, mistakes_in_a_map_are_explained_and_keep_the_old_level) {
     CHECK(!game.scene().getScripts().loadLevel("type"));
     CHECK(game.errorHas("'1' has the wrong type"));
 
-    // After all of that, the first level should
-    // still be there, untouched.
+    // After all of that, the first level should still be there, untouched.
     game.step();
     CHECK(game.scene().world.entities().size() == 3);
 }
@@ -399,8 +393,8 @@ TEST(scripts, restart_recovers_from_a_broken_level) {
     game.step();
     CHECK(!game.error().empty());
 
-    // Repair it. The new version has two things and no floor, so that we
-    // can tell it from the old one.
+    // Repair it. The new version has two things and no floor, so that we can
+    // tell it from the old one.
     game.write("levels/one.lua", "return { legend={ T='thing' }, rows={ 'TT' } }");
 
     // Let go of the key, or the next press would not count as a new one.
@@ -417,13 +411,12 @@ TEST(scripts, restart_recovers_from_a_broken_level) {
 TEST(scripts, prefab_mistakes_name_the_prefab_and_the_field) {
     TinyGame game("return {}");
 
-    // Prefabs are read again with every level, so
-    // this takes effect at once.
+    // Prefabs are read again with every level, so this takes effect at once.
     game.write("prefabs.lua", "return { thing = { body = { density = 'heavy' } }, floor = {} }");
     CHECK(!game.scene().getScripts().loadLevel("one"));
 
-    // The message gives both the prefab and the field. So you know where
-    // to look, even in a file with a hundred prefabs.
+    // The message gives both the prefab and the field. So you know where to
+    // look, even in a file with a hundred prefabs.
     CHECK(game.errorHas("in prefab 'thing'"));
     CHECK(game.errorHas("'density' has the wrong type"));
 }
@@ -438,9 +431,8 @@ TEST(scripts, the_camera_cuts_to_a_new_level) {
     CHECK(camera.center.y == 60 && camera.previousCenter.y == 60);
 }
 
-// Destroyed things stay in the physics world until the end of
-// the step. The engine must hide them, or scripts would be
-// handed ids that no longer work.
+// Destroyed things stay in the physics world until the end of the step. The
+// engine must hide them, or scripts would be handed ids that no longer work.
 TEST(scripts, scripts_never_see_something_already_destroyed) {
     // The thing drops onto a floor, and then destroys the floor under it.
     TinyGame game("local T = {}\n"
@@ -455,8 +447,7 @@ TEST(scripts, scripts_never_see_something_already_destroyed) {
                   "  hud.set('ray', tostring(physics.raycast(x, y - 0.6, 0, -0.3)))\n"
                   "end\nreturn T");
 
-    // A level of its own for this test, with the
-    // thing right above the floor.
+    // A level of its own for this test, with the thing right above the floor.
     game.write("levels/drop.lua", "return { legend={ T='thing', ['#']='floor' }, rows={ 'T', ' ', '#' } }");
 
     // The thing sinks slowly, until it is standing on the floor. Then it

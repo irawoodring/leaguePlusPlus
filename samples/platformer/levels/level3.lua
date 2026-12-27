@@ -1,10 +1,13 @@
--- level3.lua: the last level, which is a playground.
+-- L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+-- File: samples/platformer/levels/level3.lua
+--
+-- The last level, which is a playground.
 --
 -- The rules for drawing a level are explained in level1.lua.
 --
--- There is no flag here, and no "next", so the game ends in this room.
--- The star is a spawner. It cannot be seen, and it drops crates and balls
--- from the sky. Its script is scripts/spawner.lua.
+-- There is no flag here, and no "next", so the game ends in this room. The star
+-- is a spawner. It cannot be seen, and it drops crates and balls from the sky.
+-- Its script is scripts/spawner.lua.
 --
 -- WHAT TO LOOK FOR
 -- - Crates stack up, and fall over if the stack leans too far.

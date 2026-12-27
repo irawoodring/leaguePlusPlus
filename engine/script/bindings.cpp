@@ -1,15 +1,17 @@
-// bindings.cpp: the functions that Lua scripts can call.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: engine/script/bindings.cpp
+//
+// The functions that Lua scripts can call.
 //
 // A BINDING connects a name in Lua to a function in C++. Take this line:
 //
 //     world["exists"] = [&s](EntityId id) { return ...; };
 //
-// After that, a script can write world.exists(5), and our C++ code
-// runs. sol converts the values in both directions, and checks
-// that they have the right types.
+// After that, a script can write world.exists(5), and our C++ code runs. sol
+// converts the values in both directions, and checks that they have the right
+// types.
 //
-// To give scripts a new ability, add a line here.
-// That is all there is to it!
+// To give scripts a new ability, add a line here. That is all there is to it!
 //
 // Everything Lua is allowed to do. Lua only ever sees entity ids, never
 // pointers, because a script can keep an id long after the entity has gone.
@@ -20,8 +22,8 @@
 
 #include "platform/log.hpp"
 
-// This brings in sol and Lua. The headers below are for the parts of the
-// engine that we offer to scripts.
+// This brings in sol and Lua. The headers below are for the parts of the engine
+// that we offer to scripts.
 #include "script/script_state.hpp"
 #include "services/assets.hpp"
 #include "services/audio.hpp"
@@ -30,38 +32,38 @@
 
 namespace eng {
 
-// Finds an entity that has to exist. If it does not, the script made a
-// mistake, and it gets an error instead of a crash.
+// Finds an entity that has to exist. If it does not, the script made a mistake,
+// and it gets an error instead of a crash.
 //
 // sol2 turns C++ exceptions into Lua errors, which name the line at fault.
 static Entity& need(ScriptState& s, EntityId id) {
-    // If we found it, return the entity itself. "*e" means
-    // "the thing that e points to".
+    // If we found it, return the entity itself. "*e" means "the thing that e
+    // points to".
     if (Entity* e = s.world.find(id)) return *e;
 
-    // std::to_string turns a number into text, so that
-    // it can be joined on with +.
+    // std::to_string turns a number into text, so that it can be joined on with
+    // +.
     throw std::runtime_error("there is no entity " + std::to_string(id) + " (was it destroyed?)");
 }
 
-// Notice how a function can build on another one. need()
-// has already dealt with entities that do not exist, so
-// only the sprite is left to check.
-//
 // The same, but the entity must also have a sprite.
+//
+// Notice how a function can build on another one. need() has already dealt with
+// entities that do not exist, so only the sprite is left to check.
 static Sprite& needSprite(ScriptState& s, EntityId id) {
-    // need() either gives us an entity or throws. So on the next line we
-    // can be sure that we have one.
+    // need() either gives us an entity or throws. So on the next line we can be
+    // sure that we have one.
     Entity& e = need(s, id);
     if (!e.sprite) throw std::runtime_error("entity " + std::to_string(id) + " has no sprite");
     return *e.sprite;
 }
 
-// "create_named_table" makes a Lua table, and a
-// global variable to hold it.
+// Gives Lua the "world" table, for finding, making and moving entities.
 //
-// [&s] means that each lambda remembers a reference to s. That is safe,
-// because s owns the Lua state, and so lives at least as long as they do.
+// "create_named_table" makes a Lua table, and a global variable to hold it.
+//
+// [&s] means that each lambda remembers a reference to s. That is safe, because
+// s owns the Lua state, and so lives at least as long as they do.
 static void bindWorld(ScriptState& s) {
     // WORLD: creating, finding and changing entities.
     sol::table world = s.lua.create_named_table("world");
@@ -70,8 +72,8 @@ static void bindWorld(ScriptState& s) {
     //
     // {x, y} turns the two numbers into a Vec2.
     world["spawn"] = [&s](const std::string& prefab, float x, float y) {
-        // An unknown prefab name throws an error, which
-        // sol passes on to the script.
+        // An unknown prefab name throws an error, which sol passes on to the
+        // script.
         return spawnPrefab(s, prefab, {x, y});
     };
 
@@ -80,16 +82,15 @@ static void bindWorld(ScriptState& s) {
 
     // In Lua:  if world.exists(self.target) then ... end
     //
-    // It is worth asking before you use an id that
-    // you have kept for a while.
+    // It is worth asking before you use an id that you have kept for a while.
     world["exists"] = [&s](EntityId id) { return s.world.find(id) != nullptr; };
 
     // What kind of thing is it?
     world["tag"] = [&s](EntityId id) { return need(s, id).tag; };
 
-    // A Lua function may return several values at once: local x, y = ...
-    // A C++ function cannot, so we return a TUPLE, which is a small
-    // bundle of values, and sol unpacks it.
+    // A Lua function may return several values at once: local x, y = ... A C++
+    // function cannot, so we return a TUPLE, which is a small bundle of values,
+    // and sol unpacks it.
     world["position"] = [&s](EntityId id) {
         // make_tuple bundles the two numbers.
         const Vec2 p = need(s, id).transform.position;
@@ -103,10 +104,11 @@ static void bindWorld(ScriptState& s) {
         if (const Entity* e = s.world.findTag(tag)) return e->id;
         return sol::nullopt;
     };
-    // Another entity's `self`, for calling its methods: world.script(id):hurt(1)
+    // Another entity's `self`, for calling its methods:
+    // world.script(id):hurt(1)
     world["script"] = [&s](EntityId id) -> sol::object {
-        // Every scripted entity has an instance, and
-        // that holds its "self" table.
+        // Every scripted entity has an instance, and that holds its "self"
+        // table.
         const auto found = s.instances.find(id);
         if (found == s.instances.end()) return sol::lua_nil;
         return found->second.self;
@@ -117,8 +119,8 @@ static void bindWorld(ScriptState& s) {
         // In Lua:  world.animate(self.id, "run")
         Sprite& sprite = needSprite(s, id);
 
-        // The names come from the "animations" part of the prefab. A
-        // spelling mistake is likely here, so we check.
+        // The names come from the "animations" part of the prefab. A spelling
+        // mistake is likely here, so we check.
         if (!sprite.animations.contains(name))
             throw std::runtime_error("there is no animation named '" + name + "'");
         playAnimation(sprite, name);
@@ -129,15 +131,15 @@ static void bindWorld(ScriptState& s) {
 
     // Colours it. 255, 255, 255 is the normal look.
     world["tint"] = [&s](EntityId id, int r, int g, int b) {
-        // A script might pass 300 or -5, so squeeze
-        // it into the range 0 to 255.
+        // A script might pass 300 or -5, so squeeze it into the range 0 to 255.
         const auto channel = [](int v) { return static_cast<std::uint8_t>(std::clamp(v, 0, 255)); };
         needSprite(s, id).tint = {channel(r), channel(g), channel(b), 255};
     };
 }
 
-// These pass the request on to our Physics class,
-// after finding the entity.
+// Gives Lua the "physics" table.
+//
+// These pass the request on to our Physics class, after finding the entity.
 static void bindPhysics(ScriptState& s) {
     // PHYSICS: moving things, and feeling for what is around them.
     sol::table physics = s.lua.create_named_table("physics");
@@ -152,8 +154,7 @@ static void bindPhysics(ScriptState& s) {
         s.physics.setVelocity(need(s, id), {x, y});
     };
 
-    // Changes only the sideways speed. Walking
-    // must not stop you from falling!
+    // Changes only the sideways speed. Walking must not stop you from falling!
     physics["set_velocity_x"] = [&s](EntityId id, float x) {
         Entity& e = need(s, id);
 
@@ -188,8 +189,8 @@ static void bindPhysics(ScriptState& s) {
     };
     // Returns id, x, y, normal_x, normal_y, or nil if nothing was hit.
     physics["raycast"] = [&s](float x, float y, float dx, float dy) {
-        // This is for functions that do not always return
-        // the same number of values.
+        // This is for functions that do not always return the same number of
+        // values.
         sol::variadic_results results;
 
         // In Lua, to look 2 metres to the right:
@@ -212,8 +213,8 @@ static void bindPhysics(ScriptState& s) {
 
 // Called once, before any script runs.
 void bindEngine(ScriptState& s) {
-    // The two large groups have functions of their
-    // own. The small ones are here.
+    // The two large groups have functions of their own. The small ones are
+    // here.
     bindWorld(s);
     bindPhysics(s);
 
@@ -230,11 +231,10 @@ void bindEngine(ScriptState& s) {
     // AUDIO: sound effects.
     sol::table audio = s.lua.create_named_table("audio");
 
-    // The volume may be left out. value_or(1.0f) is the value if
-    // there is one, and otherwise 1.
+    // The volume may be left out. value_or(1.0f) is the value if there is one,
+    // and otherwise 1.
     audio["play"] = [&s](const std::string& file, sol::optional<float> volume) {
-        // If the file could not be loaded, this is
-        // null, and we stay silent.
+        // If the file could not be loaded, this is null, and we stay silent.
         if (const Sound* sound = s.services.assets.sound(file))
             s.services.audio.play(*sound, volume.value_or(1.0f));
     };
@@ -250,22 +250,21 @@ void bindEngine(ScriptState& s) {
         return std::make_tuple(s.world.camera.center.x, s.world.camera.center.y);
     };
 
-    // Each piece of text has a name (its "slot").
-    // Setting it again replaces it.
+    // Each piece of text has a name (its "slot"). Setting it again replaces it.
     sol::table hud = s.lua.create_named_table("hud");
 
     // In Lua:  hud.set("coins", "Coins 3")
     hud["set"] = [&s](const std::string& slot, const std::string& text) { s.hud[slot] = text; };
 
-    // `game` is also an ordinary table. Values kept in it survive level changes.
+    // `game` is also an ordinary table. Values kept in it survive level
+    // changes.
     sol::table game = s.lua.create_named_table("game");
 
-    // Only makes a note of it. The level changes
-    // at the end of the update.
+    // Only makes a note of it. The level changes at the end of the update.
     game["load_level"] = [&s](const std::string& name) { s.nextLevel = name; };
 
-    // Writes to the terminal, which is useful when
-    // you are looking for a mistake.
+    // Writes to the terminal, which is useful when you are looking for a
+    // mistake.
     s.lua["log"] = [](const std::string& message) { logInfo("Lua: " + message); };
 }
 

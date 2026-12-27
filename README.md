@@ -1,4 +1,6 @@
-# L.E.A.G.U.E. PlusPlus
+# L.E.A.G.U.E
+
+**L**aker **E**ducationally **A**ccessible **G**ame **U**nraveling **E**ngine
 
 A small 2D game engine in C++20, written to be read by people who are still
 learning to program. It has about as many lines of comments as lines of code, and
@@ -110,6 +112,22 @@ One pass of the loop, from `Engine::step()`:
   not loaded, so the old one carries on.
 - **Exceptions are for two things only:** failing to start, and reporting mistakes
   in scripts. They are not used for normal game logic.
+
+## How the comments are written
+
+The comments follow the
+[Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html#Comments).
+Please do the same in code that you add:
+
+- Every file starts with the engine's name, the file's own name, and what it is for.
+- Every class says what it is for, and how to use it.
+- Every function in a header says what it does, starting with a verb: "Returns the
+  size", "Opens a window". A few very similar functions may share one comment.
+- Comments beside the code in a `.cpp` file explain how it works, and why.
+- Comments are full sentences, and lines of comments stop at 80 columns.
+
+There is one deliberate difference. Google says not to explain what the code
+plainly does, or how C++ works. We do both, because our readers are still learning.
 
 ## Lua reference
 

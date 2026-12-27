@@ -1,8 +1,10 @@
-// script_scene.hpp: a Scene that hands everything over to Lua.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: engine/script/script_scene.hpp
 //
-// Compare this with PlayScene in samples/pong/pong.cpp. That
-// scene contains the rules of a game. This one contains none,
-// and asks the scripts instead.
+// A Scene that hands everything over to Lua.
+//
+// Compare this with PlayScene in samples/pong/pong.cpp. That scene contains the
+// rules of a game. This one contains none, and asks the scripts instead.
 
 #pragma once
 #include <filesystem>
@@ -14,27 +16,29 @@
 
 namespace eng {
 
-// ": public Scene" means "a ScriptScene is a kind of Scene".
-//
 // A scene whose whole game is written in Lua.
+//
+// ": public Scene" means "a ScriptScene is a kind of Scene".
 class ScriptScene : public Scene {
 public:
-    // The folder that holds the Lua files, and the
-    // name of the first level.
+    // Remembers the folder that holds the Lua files, and the name of the first
+    // level. Nothing is loaded until start().
     ScriptScene(std::filesystem::path folder, std::string firstLevel);
 
-    // "override" says that we are replacing a virtual function of
-    // Scene. If we misspell its name, the compiler tells us that
-    // there is nothing to replace.
+    // Starts Lua, and loads the first level.
+    //
+    // "override" says that we are replacing a virtual function of Scene. If we
+    // misspell its name, the compiler tells us that there is nothing to
+    // replace.
     void start(Services& services) override;
 
-    // These four are called by the engine, at the moments that
-    // are described in scene.hpp.
+    // These are called by the engine, at the moments that are described in
+    // scene.hpp.
     void update(Services& services, float dt) override;
     void onContact(Services& services, const Contact& contact) override;
     void drawOverlay(Renderer& renderer) override;
 
-    // For the tests.
+    // Returns the scripts, for the tests. Only call this after start().
     Scripts& getScripts() { return *scripts; }
 
 private:

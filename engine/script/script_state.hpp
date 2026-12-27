@@ -1,16 +1,17 @@
-// script_state.hpp: everything that the script layer has to remember.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: engine/script/script_state.hpp
+//
+// Everything that the script layer has to remember.
 //
 // A FEW WORDS ABOUT LUA
-// Lua has one way to group things together, the TABLE. It
-// can be used as a list, or to look things up by name, or as
-// an object with functions in it:
+// Lua has one way to group things together, the TABLE. It can be used as a
+// list, or to look things up by name, or as an object with functions in it:
 //
 //     local player = { speed = 7, name = "Ada" }
 //     print(player.speed)      -- 7
 //
-// "sol" is a library that lets C++ and Lua talk to each
-// other. In our code, a sol::table is a Lua table, and a
-// sol::object is any Lua value at all.
+// "sol" is a library that lets C++ and Lua talk to each other. In our code, a
+// sol::table is a Lua table, and a sol::object is any Lua value at all.
 
 #pragma once
 // Private to the script folder. sol2 is slow to compile, so only the .cpp files
@@ -31,11 +32,10 @@
 
 namespace eng {
 
-// "methods" is the table that the file returned, which
-// holds its functions. "modified" is when the file was last
-// saved, so we can notice a change.
-//
 // One Lua file, such as scripts/player.lua. Every player shares this table.
+//
+// "methods" is the table that the file returned, which holds its functions.
+// "modified" is when the file was last saved, so we can notice a change.
 struct ScriptClass {
     sol::table methods;
     std::filesystem::path file;
@@ -43,11 +43,10 @@ struct ScriptClass {
     bool loaded = false;  // false until the file has loaded without a mistake
 };
 
-// If there are three slimes, there is one ScriptClass and
-// there are three ScriptInstances. They share their
-// functions, but each has its own values.
-//
 // The Lua object belonging to one entity: `self` in its script.
+//
+// If there are three slimes, there is one ScriptClass and there are three
+// ScriptInstances. They share their functions, but each has its own values.
 struct ScriptInstance {
     // The name of its script, so that we can find the ScriptClass.
     std::string className;
@@ -58,9 +57,10 @@ struct ScriptInstance {
     bool broken = false;   // stopped after an error, until the file changes
 };
 
-// sol::state is a complete Lua, with all its variables.
+// All the data that the script layer shares between its .cpp files.
 struct ScriptState {
-    // First, so it is destroyed last. Every sol::table below refers to it.
+    // A complete Lua, with all its variables. It is first in the list, so it is
+    // destroyed last. Every sol::table below refers to it.
     sol::state lua;
 
     // The parts of the engine that scripts may use. World and Physics are
@@ -86,18 +86,18 @@ struct ScriptState {
     float sinceReloadCheck = 0;
 };
 
-// TEMPLATES
-// A template is a pattern for making functions. T stands for a type that
-// is chosen by whoever calls it. readField<float>(...) makes a version
-// that returns a float, and readField<bool>(...) one that returns a bool.
-// We write it only once, and the compiler makes the versions we need.
+// Reads one value from a Lua table, or returns `fallback` if it is not there. A
+// value of the wrong type is a mistake, so that throws, with a clear message.
 //
-// Reads one value from a Lua table, or returns `fallback` if it is not there.
-// A value of the wrong type is a mistake, so that throws, with a clear message.
+// TEMPLATES
+// A template is a pattern for making functions. T stands for a type that is
+// chosen by whoever calls it. readField<float>(...) makes a version that
+// returns a float, and readField<bool>(...) one that returns a bool. We write
+// it only once, and the compiler makes the versions we need.
 template <typename T, typename Key>
 T readField(const sol::table& table, const Key& key, T fallback) {
-    // Lua gives us "nil" for something that is not there. It means
-    // "nothing", like nullptr in C++.
+    // Lua gives us "nil" for something that is not there. It means "nothing",
+    // like nullptr in C++.
     const sol::object value = table[key];
 
     // "||" means "or". Either way, there is nothing here to read.
@@ -106,9 +106,9 @@ T readField(const sol::table& table, const Key& key, T fallback) {
     // is<T>() asks "could this be a T?", and as<T>() turns it into one.
     if (value.is<T>()) return value.as<T>();
 
-    // An ostringstream collects text with "<<", as std::cout
-    // does, but keeps it in memory. It works for keys that are
-    // text, and for keys that are numbers.
+    // An ostringstream collects text with "<<", as std::cout does, but keeps it
+    // in memory. It works for keys that are text, and for keys that are
+    // numbers.
     std::ostringstream message;
     message << "the value of '" << key << "' has the wrong type";
 
@@ -116,7 +116,8 @@ T readField(const sol::table& table, const Key& key, T fallback) {
     throw std::runtime_error(message.str());
 }
 
-// The same, for a value that must be there.
+// Reads one value from a Lua table, like readField(), but throws if it is not
+// there.
 template <typename T, typename Key>
 T requireField(const sol::table& table, const Key& key) {
     // If it is there, let readField() check its type.
@@ -130,15 +131,22 @@ T requireField(const sol::table& table, const Key& key) {
 
 // The functions below are shared between the .cpp files in this folder.
 //
-// bindings.cpp: gives Lua the world, physics, input, audio... tables.
+// Gives Lua the world, physics, input, audio and other tables. It is defined in
+// bindings.cpp.
 void bindEngine(ScriptState& state);
 
-// prefab.cpp: turns a Lua description into an entity, without spawning it.
+// Turns a Lua description into an entity, without spawning it. `repeatX` is how
+// many tiles wide it should be. Throws std::runtime_error if there is a mistake
+// in the description. It is defined in prefab.cpp, as is spawnPrefab().
 Entity makePrefab(ScriptState& state, const sol::table& prefabs, const std::string& name,
                   Vec2 position, int repeatX = 1);
+
+// Makes a prefab and adds it to the world. Returns the new entity's id.
 EntityId spawnPrefab(ScriptState& state, const std::string& name, Vec2 position);
 
-// scripts.cpp: reads a Lua file that returns a table.
+// Reads a Lua file that returns a table, and returns that table. Throws
+// std::runtime_error if the file has a mistake in it. It is defined in
+// scripts.cpp.
 sol::table loadTable(ScriptState& state, const std::filesystem::path& file);
 
 }  // namespace eng

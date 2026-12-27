@@ -1,29 +1,31 @@
-# CMakeLists.txt: the recipe for building this project.
+# L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+# File: CMakeLists.txt
+#
+# The recipe for building this project.
 #
 # WHAT IS CMAKE?
-# A compiler turns one .cpp file into machine code. A project has many
-# files, and needs libraries too. CMake reads this recipe, and works out
-# all of the commands that are needed, on Windows, macOS or Linux.
+# A compiler turns one .cpp file into machine code. A project has many files,
+# and needs libraries too. CMake reads this recipe, and works out all of the
+# commands that are needed, on Windows, macOS or Linux.
 #
 # It takes two steps:
 #   cmake --preset debug            read the recipe, and make a plan
 #   cmake --build --preset debug    carry out the plan
 #
-# After changing a .cpp file, you only need the second one. It is clever
-# enough to compile only what has changed.
+# After changing a .cpp file, you only need the second one. It is clever enough
+# to compile only what has changed.
 
 # Older versions do not understand everything that we use below.
 cmake_minimum_required(VERSION 3.25)
 
-# The project's name, and the languages in it.
-# SDL, Box2D and Lua are in C.
+# The project's name, and the languages in it. SDL, Box2D and Lua are in C.
 project(LeaguePlusPlus LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC)  # SDL needs it on macOS
 endif()
 
-# C++ gets a new version every three years. We use the one from 2020, and
-# turn off extensions, which only work with some compilers.
+# C++ gets a new version every three years. We use the one from 2020, and turn
+# off extensions, which only work with some compilers.
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -31,9 +33,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Writes a file that helps editors to find mistakes while you type.
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# A SANITIZER adds extra checks to the program. It is slower, but
-# if you use memory in a wrong way, it stops and shows you where.
-# The debug preset turns this on.
+# A SANITIZER adds extra checks to the program. It is slower, but if you use
+# memory in a wrong way, it stops and shows you where. The debug preset turns
+# this on.
 option(ENGINE_SANITIZE "Find memory errors and undefined behaviour while running" OFF)
 
 # Downloads the libraries. See that file.
@@ -44,10 +46,9 @@ include(cmake/Dependencies.cmake)
 # Settings for our own code. The libraries are not compiled with these.
 add_library(project_options INTERFACE)
 
-# MSVC is Microsoft's compiler, whose options are written
-# differently. In both cases, we ask for plenty of WARNINGS. A
-# warning is the compiler saying "this is allowed, but are you
-# sure?". Read them! They are often right.
+# MSVC is Microsoft's compiler, whose options are written differently. In both
+# cases, we ask for plenty of WARNINGS. A warning is the compiler saying "this
+# is allowed, but are you sure?". Read them! They are often right.
 if(MSVC)
     target_compile_options(project_options INTERFACE /W4 /permissive- /bigobj)
 else()
@@ -59,8 +60,8 @@ else()
     endif()
 endif()
 
-# The engine itself is a LIBRARY: compiled code that other programs can
-# use. When you add a new .cpp file, put it on this list.
+# The engine itself is a LIBRARY: compiled code that other programs can use.
+# When you add a new .cpp file, put it on this list.
 add_library(engine STATIC
     engine/platform/log.cpp
     engine/platform/window.cpp
@@ -77,13 +78,12 @@ add_library(engine STATIC
     engine/script/prefab.cpp
     engine/script/script_scene.cpp)
 
-# Where to look for our headers. It lets us write
-# "math/vec2.hpp" anywhere.
+# Where to look for our headers. It lets us write "math/vec2.hpp" anywhere.
 target_include_directories(engine PUBLIC engine)
 
-# LINKING joins the pieces of compiled code together. PUBLIC means
-# that games get to see this library too. SDL and Lua are PRIVATE, so
-# a game cannot use them by accident.
+# LINKING joins the pieces of compiled code together. PUBLIC means that games
+# get to see this library too. SDL and Lua are PRIVATE, so a game cannot use
+# them by accident.
 target_link_libraries(engine PUBLIC box2d PRIVATE SDL3::SDL3 sol2_headers PUBLIC project_options)
 
 # An EXECUTABLE is a program that you can run. This is Pong.

@@ -1,16 +1,24 @@
-// test_math.cpp: checks our vectors, and the hand-written collision test.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: tests/test_math.cpp
+//
+// Checks our vectors, and the hand-written collision test.
 //
 // HOW TO READ A TEST
-// Each one sets something up, does something with it, and
-// checks the result. Choose numbers for which you can work
-// out the right answer yourself.
+// Each one sets something up, does something with it, and checks the result.
+// Choose numbers for which you can work out the right answer yourself.
 
 #include <numbers>
 
 #include "check.hpp"
 #include "math/shapes.hpp"
 
-using namespace eng;
+// The names that we use from the engine. See pong.cpp for an explanation.
+using eng::Box;
+using eng::Vec2;
+using eng::length;
+using eng::normalize;
+using eng::rotate;
+using eng::separation;
 
 // The famous triangle with sides of 3, 4 and 5.
 TEST(math, vectors) {
@@ -19,13 +27,13 @@ TEST(math, vectors) {
     // After normalizing, the length must be 1, whatever it was before.
     CHECK_NEAR(length(normalize({3, 4})), 1, 1e-6f);
 
-    // Special cases are where mistakes hide. NaN means "not a
-    // number", which is what you get from dividing zero by zero. It
-    // spreads to everything it touches.
+    // Special cases are where mistakes hide. NaN means "not a number", which is
+    // what you get from dividing zero by zero. It spreads to everything it
+    // touches.
     CHECK(normalize({0, 0}).x == 0);  // and not NaN
 
-    // A quarter turn of "right" gives "up". 1e-6f is
-    // 0.000001, a tiny tolerance.
+    // A quarter turn of "right" gives "up". 1e-6f is 0.000001, a tiny
+    // tolerance.
     const Vec2 up = rotate({1, 0}, std::numbers::pi_v<float> / 2);
     CHECK_NEAR(up.x, 0, 1e-6f);
     CHECK_NEAR(up.y, 1, 1e-6f);
@@ -39,8 +47,8 @@ TEST(math, separation_uses_the_shortest_push) {
     CHECK(!separation({{3, 0}, {1, 1}}, wall));
     CHECK(!separation({{2, 0}, {1, 1}}, wall));  // touching is not overlapping
 
-    // A little to the right of the wall's middle, so it is pushed out to
-    // the right, and not up or down.
+    // A little to the right of the wall's middle, so it is pushed out to the
+    // right, and not up or down.
     const auto right = separation({{1.5f, 0.2f}, {1, 1}}, wall);
     CHECK(right && right->y == 0);
     CHECK_NEAR(right->x, 0.5f, 1e-5f);

@@ -1,4 +1,7 @@
-// input.hpp: what is the player pressing?
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: engine/services/input.hpp
+//
+// What is the player pressing?
 //
 // There are two different questions a game can ask:
 // - down("right"):    is it being HELD? Good for walking.
@@ -18,39 +21,50 @@
 
 namespace eng {
 
-// Because a game never mentions a real key, the controls can be
-// changed in one place. It also lets the tests "press" an
-// action with no keyboard at all.
+// Tells a game what the player is doing. Games ask about actions ("jump"), not
+// keys, so the controls are easy to change in one place. Example:
 //
-// Games ask about actions ("jump"), not keys, so controls are easy to change.
+//     if (input.pressed("jump")) velocity.y = 14;
+//
+// It also lets the tests "press" an action with no keyboard at all.
 class Input {
 public:
-    // A constructor with no parameters.
-    Input();  // sets up the default controls
+    // Sets up the default controls. This is a constructor with no parameters.
+    Input();
 
-    // Example: bind("shoot", {"X", "Left Ctrl"}) lets either key fire.
+    // Chooses which keys set off an action. Key names are SDL's, such as
+    // "Space", "Left", "A" or "Return". This lets either key fire:
     //
-    // Key names are SDL's, such as "Space", "Left", "A" or "Return".
+    //     input.bind("shoot", {"X", "Left Ctrl"});
     void bind(const std::string& action, const std::vector<std::string>& keys);
 
-    bool down(const std::string& action) const;     // held right now
-    bool pressed(const std::string& action) const;  // went down this step
-    // "horizontal" is right minus left, "vertical" is up minus down: -1, 0 or 1.
+    // Returns true while the action is being held.
+    bool down(const std::string& action) const;
+
+    // Returns true only in the step when the action went down.
+    bool pressed(const std::string& action) const;
+
+    // Returns -1, 0 or 1. "horizontal" is right minus left, and "vertical" is
+    // up minus down.
     float axis(const std::string& name) const;
 
-    // True once the player has closed the window or pressed Escape. The
+    // Returns true once the player has closed the window or pressed Escape. The
     // main loop checks this to know when to stop.
     bool quitRequested() const { return quit; }
+
+    // Asks the main loop to stop, as if the player had closed the window.
     void requestQuit() { quit = true; }
 
-    // The engine calls these.
-    void poll();     // once per frame: read events from the operating system
-    void endStep();  // once per fixed step: each press is seen by one step only
+    // Reads new events from the operating system. The engine calls this once
+    // per frame. Games do not need to.
+    void poll();
 
-    // simulate("jump", true) presses it, and
-    // simulate("jump", false) lets go.
-    //
+    // Forgets the latest presses, so that each one is seen by one step only.
+    // The engine calls this at the end of every step.
+    void endStep();
+
     // Presses or releases an action without a keyboard. Tests use this.
+    // simulate("jump", true) presses it, and simulate("jump", false) lets go.
     void simulate(const std::string& action, bool isDown);
 
 private:
@@ -61,8 +75,7 @@ private:
     // numbers. SDL gives every key on the keyboard a number.
     std::map<std::string, std::vector<int>> bindings;
 
-    // Which keys, and which pretend actions, are
-    // being held at the moment.
+    // Which keys, and which pretend actions, are being held at the moment.
     std::set<int> keysDown;
     std::set<std::string> simulatedDown;
 

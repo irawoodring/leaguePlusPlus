@@ -1,18 +1,21 @@
-// main.cpp: runs the tests, and reports how it went.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: tests/main.cpp
+//
+// Runs the tests, and reports how it went.
 
 // You can start this program by hand, too:
 //
 //     ./build/tests/engine_tests            runs everything
 //     ./build/tests/engine_tests physics    runs one group
 //
-// Each line of the output begins with "ok" or "FAIL". When a check fails,
-// you also see the file and the line, so you know where to look.
+// Each line of the output begins with "ok" or "FAIL". When a check fails, you
+// also see the file and the line, so you know where to look.
 #include "check.hpp"
 
 // Runs one suite, or every test if no suite is named.
 int main(int argc, char** argv) {
-    // The name of a group may be given on the
-    // command line: engine_tests physics
+    // The name of a group may be given on the command line: engine_tests
+    // physics
     const std::string suite = argc > 1 ? argv[1] : "";
 
     // Count the tests that we have run.
@@ -26,8 +29,8 @@ int main(int argc, char** argv) {
         // If the number goes up while the test runs, the test has failed.
         const int before = failures;
 
-        // A test might throw an error that it did not expect. Catch it
-        // here, so that the remaining tests still get their turn.
+        // A test might throw an error that it did not expect. Catch it here, so
+        // that the remaining tests still get their turn.
         try {
             test.body();
         } catch (const std::exception& e) {
@@ -40,8 +43,8 @@ int main(int argc, char** argv) {
         ++ran;
     }
 
-    // Running no tests at all is probably a spelling mistake, so
-    // that counts as a failure too.
+    // Running no tests at all is probably a spelling mistake, so that counts as
+    // a failure too.
     if (ran == 0) std::cerr << "no tests in suite '" << suite << "'\n";
 
     // 0 means success. CTest looks at this number.

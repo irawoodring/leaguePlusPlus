@@ -1,7 +1,10 @@
-# Dependencies.cmake: fetches the libraries that we build on.
+# L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+# File: cmake/Dependencies.cmake
 #
-# Writing everything yourself is a fine way to learn, but it takes years.
-# We use four libraries that are made and tested by experts:
+# Fetches the libraries that we build on.
+#
+# Writing everything yourself is a fine way to learn, but it takes years. We use
+# four libraries that are made and tested by experts:
 # - SDL3:  talks to the operating system
 # - Box2D: simulates physics
 # - Lua:   runs scripts
@@ -14,8 +17,8 @@
 include(FetchContent)
 set(FETCHCONTENT_QUIET OFF)
 
-# Settings for SDL. STATIC puts it right inside our programs, so there is
-# no extra file to carry around. We also skip its own tests and examples.
+# Settings for SDL. STATIC puts it right inside our programs, so there is no
+# extra file to carry around. We also skip its own tests and examples.
 #
 # --- SDL3: window, input, 2D drawing, audio --------------------------------
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
@@ -24,9 +27,9 @@ set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
 set(SDL_TESTS OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 
-# Where to find it, and which version. "Shallow" means without its
-# history, which makes the download much smaller. "System" hides warnings
-# that are in the library's code, since we cannot fix those.
+# Where to find it, and which version. "Shallow" means without its history,
+# which makes the download much smaller. "System" hides warnings that are in the
+# library's code, since we cannot fix those.
 FetchContent_Declare(SDL3
     GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
     GIT_TAG release-3.4.22 GIT_SHALLOW TRUE SYSTEM)
@@ -52,8 +55,8 @@ FetchContent_Declare(sol2
 # Everything so far was only a list. This line does the downloading.
 FetchContent_MakeAvailable(SDL3 box2d lua sol2)
 
-# GLOB collects all files whose names fit a pattern. We leave out three
-# that are programs or tests of their own, and not part of the library.
+# GLOB collects all files whose names fit a pattern. We leave out three that are
+# programs or tests of their own, and not part of the library.
 file(GLOB LUA_SOURCES ${lua_SOURCE_DIR}/*.c)
 list(FILTER LUA_SOURCES EXCLUDE REGEX "/(lua|onelua|ltests)\\.c$")
 
@@ -61,8 +64,7 @@ list(FILTER LUA_SOURCES EXCLUDE REGEX "/(lua|onelua|ltests)\\.c$")
 add_library(lua_static STATIC ${LUA_SOURCES})
 target_include_directories(lua_static SYSTEM PUBLIC ${lua_SOURCE_DIR})
 
-# On macOS and Linux, the mathematical functions
-# are in a library named "m".
+# On macOS and Linux, the mathematical functions are in a library named "m".
 if(UNIX)
     target_link_libraries(lua_static PUBLIC m)
 endif()

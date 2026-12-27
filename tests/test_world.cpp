@@ -1,7 +1,9 @@
-// test_world.cpp: checks that entities come and go as they should.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: tests/test_world.cpp
 //
-// These tests are about the rules at the top of
-// world.hpp. Read that first.
+// Checks that entities come and go as they should.
+//
+// These tests are about the rules at the top of world.hpp. Read that first.
 
 // Only the last test needs this, to ask Box2D about a body.
 #include <box2d/box2d.h>
@@ -10,7 +12,11 @@
 #include "systems/physics.hpp"
 #include "world/world.hpp"
 
-using namespace eng;
+using eng::Body;
+using eng::Entity;
+using eng::EntityId;
+using eng::Physics;
+using eng::World;
 
 // A new entity joins the list at flush(), and not before.
 TEST(world, spawning_waits_for_flush) {
@@ -31,8 +37,8 @@ TEST(world, spawning_waits_for_flush) {
     CHECK(world.find(id)->id == id);
 }
 
-// This is the mistake that the waiting list prevents. Without it,
-// spawning in the middle of the loop could crash.
+// This is the mistake that the waiting list prevents. Without it, spawning in
+// the middle of the loop could crash.
 TEST(world, spawning_inside_a_loop_is_safe) {
     World world;
 
@@ -40,8 +46,7 @@ TEST(world, spawning_inside_a_loop_is_safe) {
     for (int i = 0; i < 100; ++i) world.spawn({});
     world.flush();
 
-    // "e.id % 2 == 0" is true for even numbers,
-    // which is every second entity.
+    // "e.id % 2 == 0" is true for even numbers, which is every second entity.
     for (Entity& e : world.entities()) {
         // Each of them makes one more, and every second one is destroyed.
         world.spawn({});
@@ -59,13 +64,11 @@ TEST(world, destroyed_entities_cannot_be_found) {
     const EntityId first = world.spawn({}), second = world.spawn({}), third = world.spawn({});
     world.flush();
 
-    // We do it twice, because two things may well
-    // hit the same enemy at once.
+    // We do it twice, because two things may well hit the same enemy at once.
     world.destroy(second);
     world.destroy(second);  // twice is harmless
 
-    // It cannot be found from the moment it is
-    // destroyed, even before flush().
+    // It cannot be found from the moment it is destroyed, even before flush().
     CHECK(world.find(second) == nullptr);
     world.flush();
 
@@ -75,16 +78,15 @@ TEST(world, destroyed_entities_cannot_be_found) {
     // 0 is never the id of an entity.
     CHECK(world.find(0) == nullptr);
 
-    // If ids were used again, a script that still remembered the old one
-    // would suddenly be talking about something completely different.
+    // If ids were used again, a script that still remembered the old one would
+    // suddenly be talking about something completely different.
     CHECK(world.spawn({}) != second);  // ids are not reused
 }
 
-// This checks BodyHandle: when an entity goes, its body has to go too,
-// and that must not happen any earlier.
+// This checks BodyHandle: when an entity goes, its body has to go too, and that
+// must not happen any earlier.
 TEST(world, bodies_live_exactly_as_long_as_entities) {
-    // In the same order as in Scene, so that the
-    // world is destroyed first.
+    // In the same order as in Scene, so that the world is destroyed first.
     Physics physics;
     World world;
     Entity e;
@@ -93,8 +95,8 @@ TEST(world, bodies_live_exactly_as_long_as_entities) {
     e.body = Body{};
     const EntityId id = world.spawn(std::move(e));
 
-    // If moving an entity went wrong, the body would be destroyed too
-    // early, and the next CHECK would fail.
+    // If moving an entity went wrong, the body would be destroyed too early,
+    // and the next CHECK would fail.
     for (int i = 0; i < 50; ++i) world.spawn({});  // makes the vector move things
     world.flush();
 

@@ -1,4 +1,7 @@
-// world.hpp: the box that holds every entity.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: engine/world/world.hpp
+//
+// The box that holds every entity.
 
 #pragma once
 #include <vector>
@@ -8,52 +11,56 @@
 
 namespace eng {
 
-// WHY WAIT?
-// Imagine crossing names off a list while someone is still reading
-// it aloud. They lose their place. A program does too: changing a
-// vector in the middle of a loop over it is a classic cause of
-// crashes. So we write down what is wanted, and do it all at the end
-// of the step, when nobody is reading.
+// Owns every entity in a scene. Example:
 //
-// Owns every entity in a scene.
+//     const EntityId id = world.spawn(std::move(entity));
+//     world.destroy(id);
 //
 // Spawning and destroying are delayed until flush(). Code can therefore loop
 // over entities() and spawn or destroy as it goes, without the vector changing
 // underneath it.
+//
+// WHY WAIT?
+// Imagine crossing names off a list while someone is still reading it aloud.
+// They lose their place. A program does too: changing a vector in the middle of
+// a loop over it is a classic cause of crashes. So we write down what is
+// wanted, and do it all at the end of the step, when nobody is reading.
 class World {
 public:
-    // "Spawn" is the games word for bringing something into
-    // the world. It returns the id of the new entity, so
-    // that you can refer to it later.
+    // Adds an entity, and returns its new id, so that you can refer to it
+    // later. "Spawn" is the games word for bringing something into the world.
     EntityId spawn(Entity entity);
 
-    // It is safe to destroy something twice, or
-    // something that is already gone.
+    // Removes an entity. It is safe to destroy something twice, or something
+    // that is already gone.
     void destroy(EntityId id);
-    void clear();  // destroys everything, including entities still waiting
 
-    // Null if there is no such living entity. Do not keep the pointer: the next
-    // spawn or flush may move the entity in memory. Keep the id instead.
+    // Destroys everything, including entities that are still waiting.
+    void clear();
+
+    // Returns the living entity with this id, or null if there is none. Do not
+    // keep the pointer: the next spawn or flush may move the entity in memory.
+    // Keep the id instead.
     Entity* find(EntityId id);
 
-    // The first living entity with this tag, or null. It is handy for
+    // Returns the first living entity with this tag, or null. It is handy for
     // things there is only one of, such as the player.
     Entity* findTag(const std::string& tag);
 
-    // Every entity, for loops such as:
+    // Returns every entity, for loops such as:
     //
     //     for (Entity& e : world.entities()) { ... }
     std::vector<Entity>& entities() { return active; }
 
-    // Adds the newcomers, and removes the dead. The
-    // engine calls it once per step.
+    // Adds the newcomers, and removes the dead. The engine calls it once per
+    // step.
     void flush();
 
+    // The view of this world that gets drawn.
     Camera camera;
 
 private:
-    // "active" are in the world. "pending" are
-    // waiting for the next flush().
+    // "active" are in the world. "pending" are waiting for the next flush().
     // Both are sorted by id, because ids only go up. find() relies on it.
     std::vector<Entity> active;
     std::vector<Entity> pending;

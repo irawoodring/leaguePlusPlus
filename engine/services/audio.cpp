@@ -1,4 +1,7 @@
-// audio.cpp: loads .wav files, and mixes several sounds together.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: engine/services/audio.cpp
+//
+// Loads .wav files, and mixes several sounds together.
 
 // Our own header first. See log.cpp for the reason.
 #include "services/audio.hpp"
@@ -11,45 +14,45 @@
 
 namespace eng {
 
-// Now the full details of the type that audio.hpp only mentioned.
+// A sound in memory. Here are the full details of the type that audio.hpp only
+// mentioned.
 struct Sound {
-    // How to read the numbers: how many there are per second, how many
-    // channels (1 for mono, 2 for stereo), and how large each one is.
+    // How to read the numbers: how many there are per second, how many channels
+    // (1 for mono, 2 for stereo), and how large each one is.
     SDL_AudioSpec format{};
 
-    // The sound itself, as plain bytes. Because it is a vector, it frees
-    // its own memory, and Sound needs no destructor.
+    // The sound itself, as plain bytes. Because it is a vector, it frees its
+    // own memory, and Sound needs no destructor.
     std::vector<Uint8> samples;
 };
 
 // A subsystem is one part of SDL. Window started the video part.
 Audio::Audio() {
-    // "Default playback" is whichever loudspeaker or headphones the
-    // player has chosen in their system settings.
+    // "Default playback" is whichever loudspeaker or headphones the player has
+    // chosen in their system settings.
     if (SDL_InitSubSystem(SDL_INIT_AUDIO))
         device = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr);
 
-    // Many computers have no loudspeaker, such as the servers
-    // that run tests. A silent game is much better than one that
-    // will not start, so we carry on.
+    // Many computers have no loudspeaker, such as the servers that run tests. A
+    // silent game is much better than one that will not start, so we carry on.
     if (!device) {
         logError(std::string("Playing without sound: ") + SDL_GetError());
         return;
     }
 
-    // A VOICE can play one sound at a time, like a singer. With 16 of
-    // them, a coin can still ring while the player jumps.
+    // A VOICE can play one sound at a time, like a singer. With 16 of them, a
+    // coin can still ring while the player jumps.
     constexpr int voiceCount = 16;
 
-    // 16-bit numbers, one channel, 44,100 per second: the format our
-    // sample sounds use. play() changes it if a sound is different.
+    // 16-bit numbers, one channel, 44,100 per second: the format our sample
+    // sounds use. play() changes it if a sound is different.
     const SDL_AudioSpec format{SDL_AUDIO_S16, 1, 44100};
 
-    // Connect ("bind") each voice to the loudspeaker. SDL then
-    // mixes them together for us.
+    // Connect ("bind") each voice to the loudspeaker. SDL then mixes them
+    // together for us.
     for (int i = 0; i < voiceCount; ++i) {
-        // Creating a voice could fail. Keep it only if both steps worked,
-        // and otherwise throw it away.
+        // Creating a voice could fail. Keep it only if both steps worked, and
+        // otherwise throw it away.
         SDL_AudioStream* voice = SDL_CreateAudioStream(&format, nullptr);
         if (voice && SDL_BindAudioStream(device, voice)) voices.push_back(voice);
         else SDL_DestroyAudioStream(voice);
@@ -66,16 +69,15 @@ Audio::~Audio() {
 std::shared_ptr<const Sound> Audio::load(const std::string& path) {
     auto sound = std::make_shared<Sound>();
 
-    // SDL gives back two answers, but a C function can only
-    // return one value. So we pass the ADDRESS (&) of our own
-    // variables, and SDL fills them in.
+    // SDL gives back two answers, but a C function can only return one value.
+    // So we pass the ADDRESS (&) of our own variables, and SDL fills them in.
     Uint8* data = nullptr;
 
     // The length of the sound, in bytes.
     Uint32 bytes = 0;
 
-    // "->" reaches a member through a pointer. sound->format means
-    // the same as (*sound).format.
+    // "->" reaches a member through a pointer. sound->format means the same as
+    // (*sound).format.
     if (!SDL_LoadWAV(path.c_str(), &sound->format, &data, &bytes)) {
         // Say which file it was, and what SDL thinks went wrong.
         logError("Could not load sound " + path + ": " + SDL_GetError());
@@ -84,8 +86,8 @@ std::shared_ptr<const Sound> Audio::load(const std::string& path) {
         return nullptr;
     }
 
-    // Copy the bytes into our vector, and then free SDL's copy. "data +
-    // bytes" is the address just past the end of the list.
+    // Copy the bytes into our vector, and then free SDL's copy. "data + bytes"
+    // is the address just past the end of the list.
     sound->samples.assign(data, data + bytes);
     SDL_free(data);
     return sound;
@@ -97,16 +99,16 @@ void Audio::play(const Sound& sound, float volume) {
         // "continue" skips to the next turn of the loop.
         if (SDL_GetAudioStreamQueued(voice) > 0) continue;  // busy
 
-        // Prepare the voice, and then hand it the whole sound at once.
-        // SDL plays it in the background, while the game carries on.
+        // Prepare the voice, and then hand it the whole sound at once. SDL
+        // plays it in the background, while the game carries on.
         SDL_SetAudioStreamFormat(voice, &sound.format, nullptr);
 
         // "Gain" is the technical word for volume.
         SDL_SetAudioStreamGain(voice, volume);
         SDL_PutAudioStreamData(voice, sound.samples.data(), static_cast<int>(sound.samples.size()));
 
-        // "There is no more to come", so SDL plays
-        // right to the end of the sound.
+        // "There is no more to come", so SDL plays right to the end of the
+        // sound.
         SDL_FlushAudioStream(voice);
 
         // We have found a voice and used it, so the work is done.

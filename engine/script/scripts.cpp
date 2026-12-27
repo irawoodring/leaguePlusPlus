@@ -1,9 +1,11 @@
-// scripts.cpp: loads the scripts, runs them, and
-// copes with their mistakes.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: engine/script/scripts.cpp
+//
+// Loads the scripts, runs them, and copes with their mistakes.
 //
 // WHAT CAN GO WRONG
-// People make mistakes in scripts all the time, and that must never bring
-// down the whole engine. There are three kinds:
+// People make mistakes in scripts all the time, and that must never bring down
+// the whole engine. There are three kinds:
 // - the file is not valid Lua, for example because of a missing "end"
 // - the script does something impossible, such as adding 1 to nothing
 // - the script never stops, because of an endless loop
@@ -24,53 +26,49 @@ namespace eng {
 // A short nickname, so that we can write fs::path.
 namespace fs = std::filesystem;
 
-// Lua can call one of our functions regularly while it runs,
-// which is known as a HOOK. If ours is ever called, the script
-// has been busy for far too long, so we raise a Lua error. That
-// ends the script, and not the engine.
+// Stops a script that has been busy for far too long, by raising a Lua error.
+// That ends the script, and not the engine.
 //
-// The second parameter has no name, because we do not use it.
-//
-// Lua calls this after a huge number of instructions in a single call.
+// Lua can call one of our functions regularly while it runs, which is known as
+// a HOOK. It calls this one after a huge number of instructions in a single
+// call. The second parameter has no name, because we do not use it.
 static void stopRunawayScript(lua_State* L, lua_Debug*) {
     luaL_error(L, "script ran for too long (is there an endless loop?)");
 }
 
 // Starts a fresh instruction count. Call it before running any Lua.
 static void limitInstructions(ScriptState& s) {
-    // The ' marks only make the number easier to read. Twenty
-    // million small steps take Lua a fraction of a second. No
-    // sensible script comes close to that.
+    // The ' marks only make the number easier to read. Twenty million small
+    // steps take Lua a fraction of a second. No sensible script comes close to
+    // that.
     constexpr int limit = 20'000'000;
     lua_sethook(s.lua, stopRunawayScript, LUA_MASKCOUNT, limit);
 }
 
 // Remembers a mistake, so that the game can show it, and logs it as well.
 //
-// `source` is the script's name, or "level". Each source keeps its latest error,
-// so fixing one script does not hide a mistake in another.
+// `source` is the script's name, or "level". Each source keeps its latest
+// error, so fixing one script does not hide a mistake in another.
 static void report(ScriptState& s, const std::string& source, const std::string& message) {
     // A new message replaces the older one from the same script.
     s.errors[source] = message;
     logError("Lua: " + message);
 }
 
-// Runs a whole Lua file. All of our Lua files end with "return" and a
-// table, and that table is the result.
+// Runs a whole Lua file. All of our Lua files end with "return" and a table,
+// and that table is the result.
 sol::table loadTable(ScriptState& s, const fs::path& file) {
-    // Loading a file runs it, so it could contain
-    // an endless loop as well.
+    // Loading a file runs it, so it could contain an endless loop as well.
     limitInstructions(s);
     // "Safe" and "protected" calls return errors instead of ending the program.
     const sol::protected_function_result result =
         s.lua.safe_script_file(file.string(), sol::script_pass_on_error);
 
-    // Turn a Lua error into a C++ exception. The functions that call this
-    // one catch it, and report it.
+    // Turn a Lua error into a C++ exception. The functions that call this one
+    // catch it, and report it.
     if (!result.valid()) throw std::runtime_error(result.get<sol::error>().what());
 
-    // A common mistake is to forget the "return"
-    // on the last line of a script.
+    // A common mistake is to forget the "return" on the last line of a script.
     if (result.get_type() != sol::type::table)
         throw std::runtime_error(file.string() + " must return a table");
     return result.get<sol::table>();
@@ -79,21 +77,18 @@ sol::table loadTable(ScriptState& s, const fs::path& file) {
 // Loads the file into the class. On a mistake, whatever was there before stays.
 static void loadClass(ScriptState& s, const std::string& name, ScriptClass& script) {
     try {
-        // If this throws, we go straight to "catch", and the
-        // lines below never run. So a bad file cannot damage the
-        // version that already works.
+        // If this throws, we go straight to "catch", and the lines below never
+        // run. So a bad file cannot damage the version that already works.
         const sol::table fresh = loadTable(s, script.file);
 
-        // Empty the old table, and then copy
-        // everything over from the new one.
+        // Empty the old table, and then copy everything over from the new one.
         //
         // Refill the existing table. Every instance already points to it, so
         // they all change at once and keep their own values, such as health.
         script.methods.clear();
         for (const auto& [key, value] : fresh) script.methods[key] = value;
 
-        // It worked, so any earlier mistake in
-        // this file has been put right.
+        // It worked, so any earlier mistake in this file has been put right.
         script.loaded = true;
         s.errors.erase(name);
     } catch (const std::exception& e) {
@@ -107,9 +102,9 @@ static ScriptClass& findClass(ScriptState& s, const std::string& name) {
     const auto found = s.classes.find(name);
     if (found != s.classes.end()) return found->second;
 
-    // Square brackets create the entry. We keep it even if
-    // loading fails, so that reloadChangedFiles() will try again
-    // once the file has been corrected.
+    // Square brackets create the entry. We keep it even if loading fails, so
+    // that reloadChangedFiles() will try again once the file has been
+    // corrected.
     ScriptClass& script = s.classes[name];
 
     // Start with an empty table, which loadClass() then fills.
@@ -121,39 +116,36 @@ static ScriptClass& findClass(ScriptState& s, const std::string& name) {
     return script;
 }
 
-// The three dots mean "any number of parameters, of any types". So this
-// one function can call update(dt) and also on_contact(other, nx, ny).
-//
 // Calls self:method(args...) if the script defines that method.
+//
+// The three dots mean "any number of parameters, of any types". So this one
+// function can call update(dt) and also on_contact(other, nx, ny).
 template <typename... Args>
 static void call(ScriptState& s, ScriptInstance& instance, const char* method, Args... args) {
-    // A broken script stays quiet. Otherwise it would report the same
-    // mistake 60 times every second.
+    // A broken script stays quiet. Otherwise it would report the same mistake
+    // 60 times every second.
     if (instance.broken) return;
 
-    // Scripts only write the functions that they need. If this one is
-    // missing, there is nothing to call, and that is fine.
+    // Scripts only write the functions that they need. If this one is missing,
+    // there is nothing to call, and that is fine.
     const sol::object function = instance.self[method];
     if (!function.is<sol::function>()) return;
 
     // Every call gets a fresh allowance.
     limitInstructions(s);
 
-    // In Lua, "thing:update(dt)" is short for "thing.update(thing, dt)".
-    // That is why we pass instance.self as the first argument.
+    // In Lua, "thing:update(dt)" is short for "thing.update(thing, dt)". That
+    // is why we pass instance.self as the first argument.
     const sol::protected_function_result result =
         function.as<sol::protected_function>()(instance.self, args...);
 
-    // The call failed. Stop this one entity's
-    // script. All the others carry on.
+    // The call failed. Stop this one entity's script. All the others carry on.
     if (!result.valid()) {
         instance.broken = true;
         report(s, instance.className, result.get<sol::error>().what());
     }
 }
 
-// Step 1: forget the scripts of entities that no longer exist.
-//
 // Makes `self` for every scripted entity that does not have one yet, forgets
 // the ones whose entity has gone, and calls start() on any that need it.
 static void updateInstances(ScriptState& s) {
@@ -161,50 +153,47 @@ static void updateInstances(ScriptState& s) {
 
     // Step 2: make a "self" for each new entity.
     for (const Entity& e : s.world.entities()) {
-        // Skip the dead, those without a script, and
-        // those we have already met.
+        // Skip the dead, those without a script, and those we have already met.
         if (!e.alive || !e.script || s.instances.contains(e.id)) continue;
 
         // Note which script it uses.
         ScriptInstance instance;
         instance.className = e.script->name;
 
-        // self begins as a table that holds only the id. The script can
-        // add whatever else it wants, such as self.health = 3.
+        // self begins as a table that holds only the id. The script can add
+        // whatever else it wants, such as self.health = 3.
         instance.self = s.lua.create_table_with("id", e.id);
 
-        // A METATABLE changes how a table behaves. "__index" says where
-        // to look for anything that is missing. If self has no "update",
-        // Lua looks for it in the script's own table. This is how
-        // objects are usually made in Lua.
+        // A METATABLE changes how a table behaves. "__index" says where to look
+        // for anything that is missing. If self has no "update", Lua looks for
+        // it in the script's own table. This is how objects are usually made in
+        // Lua.
         //
         // self.speed looks in self first, and then in the script's table.
         const sol::table methods = findClass(s, e.script->name).methods;
         instance.self[sol::metatable_key] = s.lua.create_table_with("__index", methods);
 
-        // Store it under the entity's id, so that we
-        // can find it again quickly.
+        // Store it under the entity's id, so that we can find it again quickly.
         s.instances.emplace(e.id, std::move(instance));
     }
 
     // Step 3: call start() on those that have not started yet.
     //
-    // Every instance exists before any start() runs, so they can find each other.
+    // Every instance exists before any start() runs, so they can find each
+    // other.
     for (auto& [id, instance] : s.instances) {
         if (instance.started || instance.broken || !s.classes.at(instance.className).loaded) continue;
         if (!s.world.find(id)) continue;  // destroyed by an earlier start()
 
-        // If start() worked, remember that, so it is never
-        // called twice. If it failed, it is tried again once
-        // the file has been corrected.
+        // If start() worked, remember that, so it is never called twice. If it
+        // failed, it is tried again once the file has been corrected.
         call(s, instance, "start");
         instance.started = !instance.broken;
     }
 }
 
-// This fills in the members of ScriptState by name, in
-// order. The dots are not a mistake: ".world = world" means
-// "set the member called world".
+// This fills in the members of ScriptState by name, in order. The dots are not
+// a mistake: ".world = world" means "set the member called world".
 Scripts::Scripts(Services services, World& world, Physics& physics, fs::path folder)
     : state(new ScriptState{.lua = {}, .services = services, .world = world, .physics = physics,
                             .folder = std::move(folder), .classes = {}, .instances = {}, .hud = {},
@@ -219,13 +208,12 @@ Scripts::Scripts(Services services, World& world, Physics& physics, fs::path fol
     bindEngine(*state);
 }
 
-// Written here, and not in the header, because this is where the compiler
-// knows what a ScriptState is, and so how to delete it.
+// Written here, and not in the header, because this is where the compiler knows
+// what a ScriptState is, and so how to delete it.
 Scripts::~Scripts() = default;
 
-// We promised to return a reference, so there must always be
-// some text to refer to. A "static" variable inside a
-// function is made once, and then kept.
+// We promised to return a reference, so there must always be some text to refer
+// to. A "static" variable inside a function is made once, and then kept.
 const std::string& Scripts::error() const {
     static const std::string none;
     return state->errors.empty() ? none : state->errors.begin()->second;
@@ -236,8 +224,7 @@ const std::map<std::string, std::string>& Scripts::hud() const { return state->h
 // Called from C++, so there is no Lua around to catch a mistake.
 EntityId Scripts::spawn(const std::string& prefab, Vec2 position) {
     try {
-        // Try it. If anything goes wrong, "catch"
-        // reports it and returns 0.
+        // Try it. If anything goes wrong, "catch" reports it and returns 0.
         return spawnPrefab(*state, prefab, position);
     } catch (const std::exception& e) {
         report(*state, "level", e.what());
@@ -248,31 +235,31 @@ EntityId Scripts::spawn(const std::string& prefab, Vec2 position) {
 // Turns the text map into entities. It does not add them to the world, because
 // a mistake further down the map must not leave half a level behind.
 static std::vector<Entity> readMap(ScriptState& s, sol::table level, const sol::table& prefabs) {
-    // A level file has two parts. "rows" is the map, as lines of text,
-    // and "legend" says what each symbol stands for.
+    // A level file has two parts. "rows" is the map, as lines of text, and
+    // "legend" says what each symbol stands for.
     const sol::table rows = requireField<sol::table>(level, "rows");
     const sol::table legend = requireField<sol::table>(level, "legend");
 
-    // std::size_t is the type that C++ uses for
-    // sizes. It is never negative.
+    // std::size_t is the type that C++ uses for sizes. It is never negative.
     const std::size_t height = rows.size();
     if (height == 0) throw std::runtime_error("the level has no rows");
 
     // All rows must be as long as the first one.
     const std::size_t width = requireField<std::string>(rows, 1).size();
 
-    // Store the size in the Lua table too. The player's script uses it to
-    // stop the camera at the edges of the level.
+    // Store the size in the Lua table too. The player's script uses it to stop
+    // the camera at the edges of the level.
     level["width"] = width;
     level["height"] = height;
 
     // The entities that we have made so far.
     std::vector<Entity> entities;
 
-    // Lua counts from 1, and C++ from 0. So the rows run from 1 to
-    // height, but the letters within a line run from 0 to width - 1.
+    // Lua counts from 1, and C++ from 0. So the rows run from 1 to height, but
+    // the letters within a line run from 0 to width - 1.
     //
-    // Row 1 is the top of the map. The bottom-left tile is centred at (0.5, 0.5).
+    // Row 1 is the top of the map. The bottom-left tile is centred at (0.5,
+    // 0.5).
     for (std::size_t row = 1; row <= height; ++row) {
         // Take one line of the map.
         const std::string line = requireField<std::string>(rows, row);
@@ -282,8 +269,8 @@ static std::vector<Entity> readMap(ScriptState& s, sol::table level, const sol::
             throw std::runtime_error("row " + std::to_string(row) + " has " + std::to_string(line.size()) +
                                      " characters, but row 1 has " + std::to_string(width));
 
-        // The map is written with the sky at the top, so
-        // row 1 is the highest place.
+        // The map is written with the sky at the top, so row 1 is the highest
+        // place.
         const float y = static_cast<float>(height - row) + 0.5f;
 
         // A "while" loop suits us better than a "for" here, because we
@@ -299,8 +286,8 @@ static std::vector<Entity> readMap(ScriptState& s, sol::table level, const sol::
                 continue;
             }
 
-            // Look it up in the legend. For example, "#"
-            // might stand for "grass".
+            // Look it up in the legend. For example, "#" might stand for
+            // "grass".
             const std::string prefab = readField<std::string>(legend, symbol, "");
             if (prefab.empty()) throw std::runtime_error("the legend does not say what '" + symbol + "' is");
 
@@ -312,16 +299,15 @@ static std::vector<Entity> readMap(ScriptState& s, sol::table level, const sol::
             const sol::table description = readField<sol::table>(prefabs, prefab, sol::lua_nil);
             if (description.valid() && readField<bool>(description, "merge", false))
 
-                // Keep going to the right, as long as the
-                // symbol stays the same.
+                // Keep going to the right, as long as the symbol stays the
+                // same.
                 while (column + run < width && line[column + run] == line[column]) ++run;
 
-            // The middle of the run. A run of 1 at column
-            // 0 has its middle at 0.5.
+            // The middle of the run. A run of 1 at column 0 has its middle at
+            // 0.5.
             const float x = static_cast<float>(column) + static_cast<float>(run) / 2;
 
-            // Make it, and jump over all the tiles
-            // that we have just used.
+            // Make it, and jump over all the tiles that we have just used.
             entities.push_back(makePrefab(s, prefabs, prefab, {x, y}, static_cast<int>(run)));
             column += run;
         }
@@ -338,8 +324,7 @@ bool Scripts::loadLevel(const std::string& name) {
         const sol::table prefabs = loadTable(s, s.folder / "prefabs.lua");
         std::vector<Entity> entities = readMap(s, level, prefabs);
 
-        // Scripts can read these as the global
-        // variables "level" and "prefabs".
+        // Scripts can read these as the global variables "level" and "prefabs".
         //
         // ...and only then replace the old level.
         level["name"] = name;
@@ -366,8 +351,7 @@ bool Scripts::loadLevel(const std::string& name) {
         s.world.camera.previousCenter = s.world.camera.center;
         return true;
     } catch (const std::exception& e) {
-        // The old level is still there, because we
-        // had not touched it yet.
+        // The old level is still there, because we had not touched it yet.
         report(s, "level", "level '" + name + "': " + e.what());
         return false;
     }
@@ -375,8 +359,8 @@ bool Scripts::loadLevel(const std::string& name) {
 
 void Scripts::restartLevel() { loadLevel(state->levelName); }
 
-// Look for changed files about twice a second. Looking in every step
-// would waste time, because reading from the disk is slow.
+// Look for changed files about twice a second. Looking in every step would
+// waste time, because reading from the disk is slow.
 void Scripts::update(float dt) {
     ScriptState& s = *state;
 
@@ -387,20 +371,19 @@ void Scripts::update(float dt) {
         reloadChangedFiles();
     }
 
-    // Prepare any new scripts, and then call update() on all of
-    // them. We check that each entity still exists, since an earlier
-    // script may have destroyed it.
+    // Prepare any new scripts, and then call update() on all of them. We check
+    // that each entity still exists, since an earlier script may have destroyed
+    // it.
     updateInstances(s);
     for (auto& [id, instance] : s.instances)
         if (instance.started && s.world.find(id)) call(s, instance, "update", dt);
 
-    // A script asked for another level. We do it now, after
-    // the loop, because changing level throws away the very
-    // list that we were looping over.
+    // A script asked for another level. We do it now, after the loop, because
+    // changing level throws away the very list that we were looping over.
     if (s.nextLevel) {
-        // Take the name out, and empty the optional, before we load.
-        // The new level's scripts might ask for yet another level, and
-        // we must not wipe that out.
+        // Take the name out, and empty the optional, before we load. The new
+        // level's scripts might ask for yet another level, and we must not wipe
+        // that out.
         const std::string name = *s.nextLevel;
         s.nextLevel.reset();
         loadLevel(name);
@@ -408,14 +391,14 @@ void Scripts::update(float dt) {
 }
 
 void Scripts::onContact(const Contact& c) {
-    // A lambda with a name. We need the same few lines twice, once for
-    // each side, and nobody outside this function needs them.
+    // A lambda with a name. We need the same few lines twice, once for each
+    // side, and nobody outside this function needs them.
     //
     // Tell both sides. Each gets a normal that points from the other to itself,
     // so ny > 0.5 always means "I am on top of it".
     const auto tell = [&](EntityId self, EntityId other, Vec2 normal) {
-        // Many entities have no script, such as walls. For
-        // those there is nobody to tell.
+        // Many entities have no script, such as walls. For those there is
+        // nobody to tell.
         const auto found = state->instances.find(self);
         // An earlier contact in this same step may have destroyed either one.
         if (found == state->instances.end() || !found->second.started) return;
@@ -430,8 +413,8 @@ void Scripts::onContact(const Contact& c) {
     tell(c.b, c.a, c.normal);
 }
 
-// Every file remembers when it was last saved. If that is different from
-// what we saw before, then somebody has saved it again.
+// Every file remembers when it was last saved. If that is different from what
+// we saw before, then somebody has saved it again.
 void Scripts::reloadChangedFiles() {
     ScriptState& s = *state;
     for (auto& [name, script] : s.classes) {
@@ -439,8 +422,8 @@ void Scripts::reloadChangedFiles() {
         const auto modified = fs::last_write_time(script.file, failed);
         if (failed || modified == script.modified) continue;
 
-        // Remember the new time, or we would load the
-        // same file again and again.
+        // Remember the new time, or we would load the same file again and
+        // again.
         script.modified = modified;
 
         loadClass(s, name, script);

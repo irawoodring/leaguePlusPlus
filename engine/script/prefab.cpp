@@ -1,4 +1,7 @@
-// prefab.cpp: turns a description written in Lua into an entity.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: engine/script/prefab.cpp
+//
+// Turns a description written in Lua into an entity.
 //
 // In prefabs.lua, somebody writes this:
 //
@@ -7,13 +10,12 @@
 //         body = { shape = "circle", size = { 1, 1 }, bounce = 0.7 },
 //     }
 //
-// and here we read it, one value at a time. This is called
-// DATA-DRIVEN design: new things can be added to a game without
-// changing or compiling any C++.
+// and here we read it, one value at a time. This is called DATA-DRIVEN design:
+// new things can be added to a game without changing or compiling any C++.
 //
-// Every value may be left out, and then the default from entity.hpp is
-// used. Mistakes are reported by readField() and requireField(), which
-// are explained in script_state.hpp.
+// Every value may be left out, and then the default from entity.hpp is used.
+// Mistakes are reported by readField() and requireField(), which are explained
+// in script_state.hpp.
 
 // For std::max and std::clamp.
 #include <algorithm>
@@ -32,52 +34,51 @@
 
 namespace eng {
 
-// Example: in "size = { 0.9, 0.9 }", the key is "size", and the result is
-// Vec2{0.9, 0.9}. If there is no "size", we return the fallback.
+// Reads a list of two numbers, so {1, 2} in Lua becomes Vec2{1, 2}. Returns the
+// fallback if the key is not there.
 //
-// A list of two numbers. Lua counts from 1, so they are numbers 1 and 2.
-//
-// {1, 2} in Lua becomes Vec2{1, 2}.
+// For example, in "size = { 0.9, 0.9 }", the key is "size", and the result is
+// Vec2{0.9, 0.9}. Lua counts from 1, so they are numbers 1 and 2.
 static Vec2 readVec2(const sol::table& t, const char* key, Vec2 fallback) {
-    // Three facts are passed to readField: which table to look
-    // in, which name to look for, and what to use if it is not
-    // there (here, nothing at all).
+    // Three facts are passed to readField: which table to look in, which name
+    // to look for, and what to use if it is not there (here, nothing at all).
     const sol::table pair = readField<sol::table>(t, key, sol::lua_nil);
 
     // A table that is not there counts as "not valid".
     if (!pair.valid()) return fallback;
 
-    // If somebody writes "size = { 2 }", the second number is missing.
-    // Then requireField throws an error which says that '2' is missing.
+    // If somebody writes "size = { 2 }", the second number is missing. Then
+    // requireField throws an error which says that '2' is missing.
     return {requireField<float>(pair, 1), requireField<float>(pair, 2)};
 }
 
-// Example: { 32, 0, 16, 16 } is a square of 16 pixels, 32 from the left.
+// Reads four numbers: x, y, width and height, in pixels.
 //
-// Four numbers: x, y, width and height, in pixels.
+// For example, { 32, 0, 16, 16 } is a square of 16 pixels, 32 from the left.
 static Rect readRect(const sol::table& t) {
     return {requireField<float>(t, 1), requireField<float>(t, 2), requireField<float>(t, 3),
             requireField<float>(t, 4)};
 }
 
-// Red, green, blue and alpha. std::clamp keeps each of
-// them between 0 and 255. Without that, 256 would not fit
-// into 8 bits, and would turn into 0.
+// Reads red, green, blue and alpha.
+//
+// std::clamp keeps each of them between 0 and 255. Without that, 256 would not
+// fit into 8 bits, and would turn into 0.
 static Color readColor(const sol::table& t) {
-    // We need the same steps for all four, so they go into a small
-    // lambda. A number that is left out counts as 255.
+    // We need the same steps for all four, so they go into a small lambda. A
+    // number that is left out counts as 255.
     const auto channel = [&](int i) {
         return static_cast<std::uint8_t>(std::clamp(readField<int>(t, i, 255), 0, 255));
     };
     return {channel(1), channel(2), channel(3), channel(4)};
 }
 
-// Everything about how it looks. "s" starts out with all the defaults,
-// and we replace whatever the description mentions.
+// Reads everything about how an entity looks. "s" starts out with all the
+// defaults, and we replace whatever the description mentions.
 static Sprite readSprite(const sol::table& t, Assets& assets) {
-    // Notice the pattern below: s.size = readVec2(t, "size",
-    // s.size). The default is whatever s already has, so each
-    // default is written in only one place.
+    // Notice the pattern below: s.size = readVec2(t, "size", s.size). The
+    // default is whatever s already has, so each default is written in only one
+    // place.
     Sprite s;
 
     // Assets loads the picture, or finds it if it has been used before.
@@ -94,8 +95,7 @@ static Sprite readSprite(const sol::table& t, Assets& assets) {
     const sol::table tint = readField<sol::table>(t, "tint", sol::lua_nil);
     if (tint.valid()) s.tint = readColor(tint);
 
-    // Its size in metres, and whether it is in
-    // front of or behind other things.
+    // Its size in metres, and whether it is in front of or behind other things.
     s.size = readVec2(t, "size", s.size);
     s.layer = readField<int>(t, "layer", s.layer);
 
@@ -103,18 +103,17 @@ static Sprite readSprite(const sol::table& t, Assets& assets) {
     const sol::table animations = readField<sol::table>(t, "animations", sol::lua_nil);
     if (animations.valid())
 
-        // "key" is the name, such as "run", and "value" is
-        // its description. They could be anything, because
-        // Lua does not check. So we do.
+        // "key" is the name, such as "run", and "value" is its description.
+        // They could be anything, because Lua does not check. So we do.
         for (const auto& [key, value] : animations) {
-            // Both must be right: the name has to be text, and the
-            // description has to be a table. "||" means that one
-            // mistake is enough to complain.
+            // Both must be right: the name has to be text, and the description
+            // has to be a table. "||" means that one mistake is enough to
+            // complain.
             if (!key.is<std::string>() || !value.is<sol::table>())
                 throw std::runtime_error("animations must look like { name = { source = ... } }");
 
-            // At least one picture, and never a negative speed. Zero
-            // pictures would mean dividing by zero later on.
+            // At least one picture, and never a negative speed. Zero pictures
+            // would mean dividing by zero later on.
             const sol::table description = value.as<sol::table>();
 
             // Read one animation, and store it under its name.
@@ -123,8 +122,8 @@ static Sprite readSprite(const sol::table& t, Assets& assets) {
             animation.frames = std::max(1, readField<int>(description, "frames", animation.frames));
             animation.fps = std::max(0.0f, readField<float>(description, "fps", animation.fps));
 
-            // Now it can be found by its name, for example
-            // by world.animate() in Lua.
+            // Now it can be found by its name, for example by world.animate()
+            // in Lua.
             s.animations[key.as<std::string>()] = animation;
         }
 
@@ -133,9 +132,9 @@ static Sprite readSprite(const sol::table& t, Assets& assets) {
     return s;
 }
 
-// Turn a word into one of the values of our enum. If it is none of them,
-// the message says what the choices are. A good error message tells
-// people how to put things right.
+// Turns a word into one of the values of our enum. If it is none of them, the
+// message says what the choices are. A good error message tells people how to
+// put things right.
 static BodyType readBodyType(const std::string& name) {
     // Each "return" leaves the function at once, so no "else" is needed.
     if (name == "static") return BodyType::Static;
@@ -146,7 +145,7 @@ static BodyType readBodyType(const std::string& name) {
     throw std::runtime_error("body type must be static, kinematic or dynamic, not '" + name + "'");
 }
 
-// The same, for shapes.
+// Turns a word into a shape, in the same way.
 static BodyShape readBodyShape(const std::string& name) {
     if (name == "box") return BodyShape::Box;
     if (name == "circle") return BodyShape::Circle;
@@ -154,10 +153,10 @@ static BodyShape readBodyShape(const std::string& name) {
     throw std::runtime_error("body shape must be box, circle or capsule, not '" + name + "'");
 }
 
-// Everything about how it moves and collides.
+// Reads everything about how an entity moves and collides.
 static Body readBody(const sol::table& t) {
-    // The words in quotation marks are the ones that
-    // people write in prefabs.lua.
+    // The words in quotation marks are the ones that people write in
+    // prefabs.lua.
     Body b;
 
     // What kind of body, what shape, and how large.
@@ -165,8 +164,8 @@ static Body readBody(const sol::table& t) {
     b.shape = readBodyShape(readField<std::string>(t, "shape", "box"));
     b.size = readVec2(t, "size", b.size);
 
-    // Box2D stops the whole program when it is given impossible values,
-    // so we have to catch them before it sees them.
+    // Box2D stops the whole program when it is given impossible values, so we
+    // have to catch them before it sees them.
     if (b.size.x <= 0 || b.size.y <= 0) throw std::runtime_error("body size must be more than zero");
 
     // How it starts out moving, and what it is made of.
@@ -196,8 +195,8 @@ Entity makePrefab(ScriptState& s, const sol::table& prefabs, const std::string& 
     if (!description.valid()) throw std::runtime_error("prefabs.lua has no prefab named '" + name + "'");
 
     // If any part of it is wrong, we want to add the prefab's name to the
-    // message. "the value of 'size' has the wrong type" does not help
-    // much if you have twenty prefabs.
+    // message. "the value of 'size' has the wrong type" does not help much if
+    // you have twenty prefabs.
     try {
         // Start with an empty bag, and add the parts that are mentioned.
         Entity e;
@@ -218,8 +217,8 @@ Entity makePrefab(ScriptState& s, const sol::table& prefabs, const std::string& 
         if (body.valid()) {
             e.body = readBody(body);
 
-            // A floor of ten tiles in a row has one body
-            // that is ten times as wide.
+            // A floor of ten tiles in a row has one body that is ten times as
+            // wide.
             e.body->size.x *= static_cast<float>(repeatX);
         }
 
@@ -229,8 +228,7 @@ Entity makePrefab(ScriptState& s, const sol::table& prefabs, const std::string& 
         // "Script{script}" makes a Script component that holds this name.
         if (!script.empty()) e.script = Script{script};
 
-        // All done. The entity is complete, but it
-        // is not in the world yet.
+        // All done. The entity is complete, but it is not in the world yet.
         return e;
     } catch (const std::exception& error) {
         // Say which prefab the mistake is in, then pass the error on.
@@ -238,8 +236,7 @@ Entity makePrefab(ScriptState& s, const sol::table& prefabs, const std::string& 
     }
 }
 
-// Makes the entity and adds it to the world. This
-// is world.spawn() in Lua.
+// Scripts know this function as world.spawn().
 EntityId spawnPrefab(ScriptState& s, const std::string& name, Vec2 position) {
     const sol::object prefabs = s.lua["prefabs"];  // set by loadLevel
     if (!prefabs.is<sol::table>()) throw std::runtime_error("no level has been loaded yet");

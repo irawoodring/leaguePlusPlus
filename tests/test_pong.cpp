@@ -1,7 +1,10 @@
-// test_pong.cpp: plays Pong, faster than any human could.
+// L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+// File: tests/test_pong.cpp
 //
-// Without a window, there is no need to wait for the clock. So three
-// minutes of play take only a moment.
+// Plays Pong, faster than any human could.
+//
+// Without a window, there is no need to wait for the clock. So three minutes of
+// play take only a moment.
 
 #include <cmath>
 
@@ -9,7 +12,10 @@
 #include "core/engine.hpp"
 #include "pong.hpp"
 
-using namespace eng;
+using eng::Config;
+using eng::Engine;
+using eng::Entity;
+using eng::Vec2;
 
 namespace {
 
@@ -32,20 +38,21 @@ struct PongGame {
         press("confirm");
     }
 
-    // Press a key, let the game notice it, and let go again.
+    // Presses a key, lets the game notice it, and lets go again.
     void press(const std::string& action) {
         engine.getInput().simulate(action, true);
         engine.step();
         engine.getInput().simulate(action, false);
     }
-    // The title screen has no entities. The game has the net, paddles and ball.
+
+    // Returns true during a game. The title screen has no entities, but the
+    // game has the net, the paddles and the ball.
     bool playing() { return !engine.currentScene().world.entities().empty(); }
 
-    // "auto&" is a reference to the list, whatever its exact
-    // type is. at() is like square brackets, but it throws an
-    // error if the number is too large.
-    //
     // The ball is spawned last, and the player's paddle is third from last.
+    //
+    // "auto&" is a reference to the list, whatever its exact type is. at() is
+    // like square brackets, but it throws an error if the number is too large.
     Entity& fromEnd(std::size_t n) {
         auto& all = engine.currentScene().world.entities();
         return all.at(all.size() - n);
@@ -64,12 +71,12 @@ struct PongGame {
 TEST(pong, a_player_who_does_nothing_loses) {
     PongGame game;
 
-    // Make sure that the game really has started. Otherwise the loop
-    // below would end at once, and the test would prove nothing.
+    // Make sure that the game really has started. Otherwise the loop below
+    // would end at once, and the test would prove nothing.
     CHECK(game.playing());
 
-    // Always give a loop like this a limit. If the game had a bug and
-    // never ended, the test would run for ever.
+    // Always give a loop like this a limit. If the game had a bug and never
+    // ended, the test would run for ever.
     int steps = 0;
     while (game.playing() && steps < 60 * 180) {
         game.engine.step();
@@ -97,35 +104,35 @@ TEST(pong, the_ball_can_be_returned_and_stays_in_the_court) {
         // Is the ball above us, or below us?
         const float difference = game.ball().y - game.paddle().y;
 
-        // Hold the key that brings us closer. If the ball is almost level
-        // with us, hold neither, or the paddle would tremble.
+        // Hold the key that brings us closer. If the ball is almost level with
+        // us, hold neither, or the paddle would tremble.
         game.engine.getInput().simulate("up", difference > 0.2f);
         game.engine.getInput().simulate("down", difference < -0.2f);
         game.engine.step();
 
-        // That step may have ended the game, and then
-        // there is no ball to look at.
+        // That step may have ended the game, and then there is no ball to look
+        // at.
         if (!game.playing()) break;
 
         const Vec2 ball = game.ball();
 
-        // Wherever it goes, the ball must not leave the
-        // court by more than one step.
+        // Wherever it goes, the ball must not leave the court by more than one
+        // step.
         CHECK(std::abs(ball.x) <= 10.5f);
         CHECK(std::abs(ball.y) <= 5.7f);
 
-        // It was going left, and now it goes right,
-        // near our side. So we hit it.
+        // It was going left, and now it goes right, near our side. So we hit
+        // it.
         const float direction = ball.x - lastX;
         if (direction > 0 && lastDirection < 0 && ball.x < -7) ++returns;
 
-        // Between two points, the ball rests for a moment. Then its
-        // direction is 0, and we keep the last one that meant something.
+        // Between two points, the ball rests for a moment. Then its direction
+        // is 0, and we keep the last one that meant something.
         if (direction != 0) lastDirection = direction;
         lastX = ball.x;
     }
 
-    // In half a minute, a robot that follows the ball
-    // should manage at least three.
+    // In half a minute, a robot that follows the ball should manage at least
+    // three.
     CHECK(returns >= 3);
 }

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Draws the sample games' image and makes their sounds. Needs only Python.
 
+L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+File: tools/make_assets.py
+
 The results are already in the samples folder. Run this only to change them:
     python3 tools/make_assets.py
 """
@@ -20,38 +23,33 @@ SAMPLES = Path(__file__).resolve().parent.parent / "samples"
 WIDTH, HEIGHT = 176, 48
 
 # IF YOU ARE NEW TO PYTHON
-# It looks quite different from C++. There are no curly
-# brackets: the lines that belong together are INDENTED, which
-# means moved to the right. There are no types in front of the
-# names either, and no semicolons.
+# It looks quite different from C++. There are no curly brackets: the lines that
+# belong together are INDENTED, which means moved to the right. There are no
+# types in front of the names either, and no semicolons.
 #
 # HOW THE PICTURES ARE MADE
-# You could draw them in any paint program, and you should, if you want
-# them to look better! We draw them with code so that you can see that a
-# picture is only a table of numbers, and nothing more.
+# You could draw them in any paint program, and you should, if you want them to
+# look better! We draw them with code so that you can see that a picture is only
+# a table of numbers, and nothing more.
 #
-# A list of rows, and each row is a list of pixels. A pixel is
-# four numbers: red, green, blue and alpha. We start with a
-# picture that is fully see-through.
+# A list of rows, and each row is a list of pixels. A pixel is four numbers:
+# red, green, blue and alpha. We start with a picture that is fully see-through.
 pixels = [[(0, 0, 0, 0)] * WIDTH for _ in range(HEIGHT)]
 
 
-# Fills a rectangle. (*color, 255) adds a solid
-# alpha to the three colours.
+# Fills a rectangle. (*color, 255) adds a solid alpha to the three colours.
 def rect(x, y, w, h, color):
-    # range(a, b) counts from a up to, but not including, b. So these two
-    # loops visit every pixel of the rectangle, row by row.
+    # range(a, b) counts from a up to, but not including, b. So these two loops
+    # visit every pixel of the rectangle, row by row.
     for py in range(y, y + h):
         for px in range(x, x + w):
             pixels[py][px] = (*color, 255)
 
 
-# Fills an oval. A point is inside a circle if x*x + y*y
-# is at most 1, after dividing by the radius. With two
-# radii, the circle becomes an oval.
+# Fills an oval. A point is inside a circle if x*x + y*y is at most 1, after
+# dividing by the radius. With two radii, the circle becomes an oval.
 def ellipse(cx, cy, rx, ry, color):
-    # Look only at the pixels near the oval, and
-    # not at the whole picture.
+    # Look only at the pixels near the oval, and not at the whole picture.
     for py in range(int(cy - ry), int(cy + ry) + 1):
         for px in range(int(cx - rx), int(cx + rx) + 1):
             if ((px + 0.5 - cx) / rx) ** 2 + ((py + 0.5 - cy) / ry) ** 2 <= 1:
@@ -60,8 +58,7 @@ def ellipse(cx, cy, rx, ry, color):
 
 # Brown, with a few darker spots.
 def dirt(x, y):
-    # The three numbers are red, green and blue.
-    # This mixture looks brown.
+    # The three numbers are red, green and blue. This mixture looks brown.
     rect(x, y, 16, 16, (134, 89, 58))
 
     # A list of places. The loop takes them one at a time.
@@ -73,8 +70,7 @@ def dirt(x, y):
 def draw_tiles():
     dirt(0, 0)
 
-    # Grass: a green strip on top, with a lighter
-    # edge, and blades hanging down.
+    # Grass: a green strip on top, with a lighter edge, and blades hanging down.
     rect(0, 0, 16, 5, (88, 170, 72))
     rect(0, 0, 16, 2, (124, 204, 92))
     for x in (1, 6, 11):
@@ -83,8 +79,7 @@ def draw_tiles():
     # The second tile is dirt without any grass.
     dirt(16, 0)
 
-    # A dark square with a lighter one inside it,
-    # which leaves a dark frame.
+    # A dark square with a lighter one inside it, which leaves a dark frame.
     #
     # Crate
     rect(32, 0, 16, 16, (120, 78, 40))
@@ -99,15 +94,13 @@ def draw_tiles():
     #
     # Spikes
     for left in (48, 56):
-        # Each spike begins narrow at the top, and
-        # gets wider on the way down.
+        # Each spike begins narrow at the top, and gets wider on the way down.
         for row in range(10):
             half = row * 4 // 10
             rect(left + 3 - half, 6 + row, 2 + 2 * half, 1, (188, 196, 210))
         rect(left + 3, 6, 1, 9, (240, 244, 250))
 
-    # The platform is two tiles wide and half a
-    # tile high, with two rivets.
+    # The platform is two tiles wide and half a tile high, with two rivets.
     #
     # Moving platform
     rect(64, 0, 32, 8, (92, 98, 128))
@@ -124,9 +117,8 @@ def draw_tiles():
     for row in range(8):
         rect(100, 1 + row, 10 - abs(row - 3) * 2, 1, (226, 66, 74))
 
-    # A coin that spins looks wide, then narrow, then wide
-    # again. enumerate() counts for us: frame is 0, 1, 2,
-    # 3 while rx is 6, 4, 1.5, 4.
+    # A coin that spins looks wide, then narrow, then wide again. enumerate()
+    # counts for us: frame is 0, 1, 2, 3 while rx is 6, 4, 1.5, 4.
     #
     # Coin: four frames of a spin
     for frame, rx in enumerate((6, 4, 1.5, 4)):
@@ -138,8 +130,7 @@ def draw_tiles():
             ellipse(cx, 8, rx - 1.5, 4.5, (255, 214, 82))
 
 
-# Draws one picture of the player. "legs" says
-# where each leg is, and how long.
+# Draws one picture of the player. "legs" says where each leg is, and how long.
 def draw_player(frame, legs):
     # Each picture is one tile further to the right, in the second row.
     x, y = frame * 16, 16
@@ -155,8 +146,7 @@ def draw_player(frame, legs):
         rect(x + leg_x, y + 12, 3, height, (54, 50, 74))
 
 
-# The middle row is the player: standing, four
-# steps of running, and jumping.
+# The middle row is the player: standing, four steps of running, and jumping.
 def draw_characters():
     # Each pair is how far the leg is from the left, and how long it is.
     draw_player(0, [(4, 4), (9, 4)])
@@ -166,19 +156,19 @@ def draw_characters():
     draw_player(4, [(5, 4), (8, 4)])
     draw_player(5, [(3, 2), (10, 3)])
 
-    # The bottom row has two pictures of the slime, tall and squashed.
-    # Switching between them makes it wobble.
+    # The bottom row has two pictures of the slime, tall and squashed. Switching
+    # between them makes it wobble.
     for frame, squash in enumerate((0, 2)):  # slime
         x = frame * 16
 
-        # The higher the number, the further down, because
-        # y points down in pictures.
+        # The higher the number, the further down, because y points down in
+        # pictures.
         top = 37 + squash
         for row in range(top, 48):
             t = (row - top) / (48 - top)
 
-            # The square root makes a rounded shape,
-            # narrow on top and wide below.
+            # The square root makes a rounded shape, narrow on top and wide
+            # below.
             half = int(3 + 4 * math.sqrt(t))
             rect(x + 8 - half, row, half * 2, 1, (104, 190, 104))
 
@@ -193,36 +183,34 @@ def draw_characters():
     rect(49, 39, 14, 2, (255, 236, 220))
 
 
-# Writes the picture as a PNG file. A PNG is a list of "chunks", and each
-# one has a length, a name, its data, and a checksum to detect damage.
+# Writes the picture as a PNG file. A PNG is a list of "chunks", and each one
+# has a length, a name, its data, and a checksum to detect damage.
 def save_png(path):
-    # struct.pack turns a number into bytes. ">I" is a 4-byte whole
-    # number, with the largest part first, as the PNG standard asks for.
+    # struct.pack turns a number into bytes. ">I" is a 4-byte whole number, with
+    # the largest part first, as the PNG standard asks for.
     def chunk(kind, data):
-        # The checksum (CRC) covers the name and the data. A program
-        # that opens the file works it out again. If the results
-        # differ, the file is damaged.
+        # The checksum (CRC) covers the name and the data. A program that opens
+        # the file works it out again. If the results differ, the file is
+        # damaged.
         body = kind + data
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
 
-    # All rows, one after another. The 0 in front
-    # of each means "no filter".
+    # All rows, one after another. The 0 in front of each means "no filter".
     raw = b"".join(b"\0" + b"".join(bytes(p) for p in row) for row in pixels)
 
-    # The size, and then: 8 bits per colour, and type 6, which is
-    # red, green, blue and alpha.
+    # The size, and then: 8 bits per colour, and type 6, which is red, green,
+    # blue and alpha.
     header = struct.pack(">IIBBBBB", WIDTH, HEIGHT, 8, 6, 0, 0, 0)
 
-    # Every PNG file begins with the same 8 bytes. Then come three
-    # chunks: the header, the compressed picture, and the end.
+    # Every PNG file begins with the same 8 bytes. Then come three chunks: the
+    # header, the compressed picture, and the end.
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
                      + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
-# Makes a sound from nothing. Sound is air that wobbles, and a
-# loudspeaker makes the air wobble by moving in and out. All we
-# have to do is to write down where the loudspeaker should be,
-# 44,100 times for each second.
+# Makes a sound from nothing. Sound is air that wobbles, and a loudspeaker makes
+# the air wobble by moving in and out. All we have to do is to write down where
+# the loudspeaker should be, 44,100 times for each second.
 def save_sound(path, notes, noise=0.0):
     """Each note is (start pitch, end pitch, seconds). Pitches are in hertz."""
 
@@ -234,34 +222,33 @@ def save_sound(path, notes, noise=0.0):
 
     # Notes are played one after another.
     for start, end, seconds in notes:
-        # "Phase" says how far we are within the current wave. When
-        # it passes a whole number, the next wave begins. A higher
-        # pitch makes it grow faster.
+        # "Phase" says how far we are within the current wave. When it passes a
+        # whole number, the next wave begins. A higher pitch makes it grow
+        # faster.
         phase = 0.0
 
         # How many numbers this note needs.
         count = int(rate * seconds)
         for i in range(count):
-            # t goes from 0 to 1 during the note. The pitch
-            # slides from start to end.
+            # t goes from 0 to 1 during the note. The pitch slides from start to
+            # end.
             t = i / count
             phase += (start + (end - start) * t) / rate
 
-            # A square wave jumps between two values. It gives the
-            # buzzing sound that old games are known for. Mixing in
-            # random numbers makes it sound rough.
+            # A square wave jumps between two values. It gives the buzzing sound
+            # that old games are known for. Mixing in random numbers makes it
+            # sound rough.
             square = 1.0 if phase % 1 < 0.5 else -1.0
             value = square * (1 - noise) + random.uniform(-1, 1) * noise
 
-            # (1 - t) makes the note fade away. 9000 is
-            # the volume, out of 32767.
+            # (1 - t) makes the note fade away. 9000 is the volume, out of
+            # 32767.
             samples.append(int(value * (1 - t) * 9000))
 
-    # Python knows how to write .wav files. "with"
-    # closes the file for us.
+    # Python knows how to write .wav files. "with" closes the file for us.
     with wave.open(str(path), "wb") as file:
-        # One channel (mono), 2 bytes for each number,
-        # and 44,100 numbers a second.
+        # One channel (mono), 2 bytes for each number, and 44,100 numbers a
+        # second.
         file.setnchannels(1)
         file.setsampwidth(2)
         file.setframerate(rate)
@@ -270,12 +257,12 @@ def save_sound(path, notes, noise=0.0):
 
 # Everything is put together here.
 def main():
-    # Random, but the same every time, so that the files do not change
-    # for no reason whenever somebody runs this.
+    # Random, but the same every time, so that the files do not change for no
+    # reason whenever somebody runs this.
     random.seed(1)
 
-    # Make sure that the folders exist. exist_ok means that it does not
-    # matter if they are there already.
+    # Make sure that the folders exist. exist_ok means that it does not matter
+    # if they are there already.
     platformer = SAMPLES / "platformer" / "assets"
     pong = SAMPLES / "pong" / "assets"
     platformer.mkdir(parents=True, exist_ok=True)
@@ -286,8 +273,8 @@ def main():
     draw_characters()
     save_png(platformer / "tiles.png")
 
-    # ...and then the sounds. Going up sounds
-    # cheerful, and going down sounds sad.
+    # ...and then the sounds. Going up sounds cheerful, and going down sounds
+    # sad.
     save_sound(platformer / "jump.wav", [(260, 620, 0.16)])
     save_sound(platformer / "coin.wav", [(988, 988, 0.07), (1319, 1319, 0.22)])
     save_sound(platformer / "stomp.wav", [(320, 70, 0.14)], noise=0.4)
@@ -299,7 +286,7 @@ def main():
     save_sound(pong / "score.wav", [(392, 392, 0.1), (196, 196, 0.25)])
 
 
-# Only run main() if this file was started directly, and not if
-# another Python file has imported it.
+# Only run main() if this file was started directly, and not if another Python
+# file has imported it.
 if __name__ == "__main__":
     main()
