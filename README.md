@@ -7,12 +7,14 @@ learning to program. It has about as many lines of comments as lines of code, an
 each new idea is explained the first time you meet it. It uses SDL3 for the
 window, input, drawing and sound, Box2D for physics, and Lua for game scripts.
 
-**New here?** Build it, play the two games, and then follow the
-[reading order](#reading-order).
+**New here?** [Set up your computer](docs/setup.md), play the two games, and then
+follow the [reading order](#reading-order). After that, try the
+[assignments](assignments/README.md).
 
 ## Build and run
 
-You need CMake 3.25 or newer, Ninja, Git, and a C++20 compiler. The first
+The [setup guide](docs/setup.md) explains every step, for Windows, macOS and Linux.
+In short, you need CMake 3.25 or newer, Ninja, Git, and a C++20 compiler. The first
 configure downloads the libraries, so it needs an internet connection. On Linux,
 SDL also needs its [development packages](https://wiki.libsdl.org/SDL3/README-linux).
 
@@ -80,6 +82,7 @@ You do not need to understand everything at once. Each step builds on the last.
 | Templates, and Lua's tables | `engine/script/script_state.hpp` |
 | Writing a script in Lua | `samples/platformer/scripts/player.lua` |
 | Making a level | `samples/platformer/levels/level1.lua` |
+| Beginning a game of your own | `samples/starter/main.cpp` |
 | Tests and macros | `tests/check.hpp` |
 | CMake, libraries and linking | `CMakeLists.txt` |
 
@@ -89,7 +92,7 @@ Each folder uses only the folders below it.
 
 | Folder | What it does | Course week |
 |---|---|---|
-| `samples/` | Pong (all C++) and a platformer (all Lua) | 6, 11 |
+| `samples/` | Pong (all C++), a platformer (all Lua), and an empty starter | 6, 11 |
 | `engine/script/` | Runs Lua, and decides what Lua may do | 9-11 |
 | `engine/core/` | The main loop, and scenes | 2, 4 |
 | `engine/systems/` | Physics, and drawing sprites | 7-8 |

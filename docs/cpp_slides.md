@@ -639,9 +639,9 @@ struct Sound;
 
 That is enough for a reference or a pointer. The details are in another file.
 
-It makes building faster, and it keeps the parts of the engine apart.  **We
-try to avoid forward declarations as much as possible.**. However, you still
-might see them, so be aware of them.
+**In your own code, avoid them where you can, and use `#include`.** That is also the advice of the Google style guide.
+
+The engine does use a few in its headers. They make building faster, and keep its parts separate: a game that includes `assets.hpp` does not get all of `audio.hpp` too.
 
 ---
 
@@ -1778,7 +1778,7 @@ Then build as usual.
 
 # Adding your own game
 
-Make a folder `samples/mygame` with a `main.cpp`, and add this to `CMakeLists.txt`:
+Copy the folder `samples/starter`, call it `samples/mygame`, and add this to `CMakeLists.txt`:
 
 ```cmake
 add_executable(mygame samples/mygame/main.cpp)

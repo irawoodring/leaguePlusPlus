@@ -46,13 +46,15 @@ foreach(suite math world physics engine scripts platformer pong)
     set_tests_properties(${suite} PROPERTIES TIMEOUT 60)
 endforeach()
 
-# These two start the finished games, run them for 120 steps (two seconds of
+# These start the finished games, run them for 120 steps (two seconds of
 # play) without a window, and stop. That catches problems in main(), which the
 # other tests do not use.
 #
 # Run the real programs too, without a window.
 add_test(NAME run_pong COMMAND pong --headless --frames 120)
 add_test(NAME run_platformer COMMAND platformer --headless --frames 120)
+add_test(NAME run_starter COMMAND starter --headless --frames 120)
 
 # Even if these programs return 0, an error in their output is a failure.
-set_tests_properties(run_pong run_platformer PROPERTIES TIMEOUT 60 FAIL_REGULAR_EXPRESSION "\\[error\\]")
+set_tests_properties(run_pong run_platformer run_starter PROPERTIES
+    TIMEOUT 60 FAIL_REGULAR_EXPRESSION "\\[error\\]")
