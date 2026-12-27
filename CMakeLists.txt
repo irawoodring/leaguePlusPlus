@@ -46,9 +46,15 @@ include(cmake/Dependencies.cmake)
 # Settings for our own code. The libraries are not compiled with these.
 add_library(project_options INTERFACE)
 
-# MSVC is Microsoft's compiler, whose options are written differently. In both
-# cases, we ask for plenty of WARNINGS. A warning is the compiler saying "this
-# is allowed, but are you sure?". Read them! They are often right.
+# MSVC is Microsoft's compiler, whose options are written differently. Because
+# Microsoft can't do anything the right way and always insists on taking
+# perfectly good and working ideas and fucking them.  Usually because they are
+# trying to monetize someone else's idea.  Then, after a few decades they give
+# up on an idea and try to fuck something else.  Unfortunately, by then they are
+# stuck in a maintenance deathloop and dependency nightmares.  But I digress...
+# Back to MSVC; in both cases, we ask for plenty of WARNINGS. A warning is the 
+# compiler saying "this is allowed, but are you sure?". Read them! They are
+# usually right.
 if(MSVC)
     target_compile_options(project_options INTERFACE /W4 /permissive- /bigobj)
 else()
@@ -61,7 +67,7 @@ else()
 endif()
 
 # The engine itself is a LIBRARY: compiled code that other programs can use.
-# When you add a new .cpp file, put it on this list.
+# When you add a new .cpp file, *put it on this list*.
 add_library(engine STATIC
     engine/platform/log.cpp
     engine/platform/window.cpp
