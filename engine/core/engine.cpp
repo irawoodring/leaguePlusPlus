@@ -42,6 +42,10 @@ void Engine::enter(std::unique_ptr<Scene> next) {
     // pointer would crash the game.
     scene = std::move(next);
 
+    // Tell the camera how large the picture is, so that it can convert between
+    // pixels and metres.
+    scene->world.camera.screenSize = renderer.screenSize();
+
     // Let the new scene set itself up.
     scene->start(services);
 
@@ -59,6 +63,33 @@ void Engine::enter(std::unique_ptr<Scene> next) {
 // about to disappear. So we have to write std::move.
 void Engine::start(std::unique_ptr<Scene> first) { enter(std::move(first)); }
 
+// consume() is like pressed(), but the press is gone afterwards. We need that
+// here. While the game is paused, presses are not forgotten at the end of the
+// step, and so F2 would be seen again and again.
+bool Engine::handleEngineKeys() {
+    if (input.pressed("quit")) input.requestQuit();
+
+    // "!showBodies" is the opposite of what it was, so F1 turns the view on and
+    // off.
+    if (input.consume("debug")) showBodies = !showBodies;
+
+    // F2 stops the game, or lets it go on.
+    if (input.consume("debug_pause")) {
+        paused = !paused;
+
+        // Whatever was pressed during the pause is old news by now. Without
+        // this, the player might jump as soon as the game goes on.
+        if (!paused) input.endStep();
+    }
+
+    // F3 takes one step. If the game was still running, it stops it first.
+    if (input.consume("debug_step")) {
+        paused = true;
+        return true;
+    }
+    return !paused;
+}
+
 // The order matters:
 // 1. Remember where everything is now.
 // 2. Let the game decide what to do.
@@ -75,10 +106,14 @@ void Engine::step() {
     // we would be changing the copy instead of the real entity.
     for (Entity& e : world.entities()) e.previous = e.transform;
 
-    // Keys that work in every game. "!showBodies" is the opposite of what it
-    // was, so F1 turns the view on and off.
-    if (input.pressed("quit")) input.requestQuit();
-    if (input.pressed("debug")) showBodies = !showBodies;
+    // Leave now if the game is paused. Everything has been remembered just as
+    // it is, so the picture stands perfectly still.
+    //
+    // We skip input.endStep() as well, on purpose. If you press Space during
+    // the pause, and then F3, that step sees the press. So you can watch a jump
+    // from its very beginning.
+    if (!handleEngineKeys()) return;
+    ++stepsTaken;
 
     // 2. The game's own rules, such as "jump if Space was pressed".
     scene->update(services, stepTime);
@@ -116,6 +151,15 @@ void Engine::draw(float alpha) {
     drawSprites(scene->world, renderer, alpha);
     if (showBodies) drawBodies(scene->world, renderer, alpha);
     scene->drawOverlay(renderer);
+
+    // Say that the game is paused, in the top right corner. Otherwise somebody
+    // who pressed F2 by accident would think that it had crashed.
+    if (paused) {
+        const std::string text = "PAUSED at step " + std::to_string(stepsTaken) + "  F2: go on  F3: one step";
+        const float width = Renderer::textWidth(text, 2) + 16;
+        renderer.fillScreenRect({renderer.screenSize().x - width, 0, width, 32}, {0, 0, 0, 200});
+        renderer.drawText({renderer.screenSize().x - width + 8, 8}, text, 2, {255, 220, 90, 255});
+    }
 }
 
 // THE MAIN LOOP
@@ -158,7 +202,7 @@ void Engine::run() {
         accumulator += config.maxSteps > 0 ? stepTime : std::min(elapsed, 0.25f);
 
         // Find out what the player has done.
-        input.poll();
+        input.poll(renderer);
 
         // Take steps until there is less than one step's worth of time in the
         // jar.

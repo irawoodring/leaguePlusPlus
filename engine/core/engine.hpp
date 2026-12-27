@@ -64,7 +64,14 @@ public:
     // and again.
     void run();
 
-    // Moves the game forward by one step. Tests call this directly.
+    // Moves the game forward by one step, unless it is paused. Tests call this
+    // directly.
+    //
+    // PAUSING
+    // F2 stops the game, and starts it again. F3 moves a stopped game forward
+    // by exactly one step. Use them together with F1 to see what really happens
+    // when two things collide. This is for finding mistakes, so it works in
+    // every game, and the scene knows nothing about it.
     void step();
 
     // Draws one picture. "alpha" is explained at blend(), in sprites.cpp.
@@ -77,6 +84,10 @@ public:
 private:
     // Switches to another scene, and destroys the old one.
     void enter(std::unique_ptr<Scene> next);
+
+    // Handles the keys that work in every game. Returns false if the game is
+    // paused, and should not move.
+    bool handleEngineKeys();
 
     // The engine OWNS all of these, simply by having them as members. When the
     // Engine is destroyed, they are too, and nobody has to write any clean-up.
@@ -102,6 +113,10 @@ private:
 
     // Whether F1 has been pressed, to show the physics shapes.
     bool showBodies = false;
+
+    // Whether F2 has stopped the game, and how many steps it has taken so far.
+    bool paused = false;
+    int stepsTaken = 0;
 };
 
 // Creates the engine, runs the game, and reports any start-up failure. Call it

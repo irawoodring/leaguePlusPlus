@@ -13,6 +13,7 @@
 -- - Crates stack up, and fall over if the stack leans too far.
 -- - Balls roll off crates, because of their round bodies.
 -- - Press F1 to see the shapes that the physics works with.
+-- - Then press F3 again and again, to watch them collide one step at a time.
 --
 -- TRY IT
 -- - Add a second star.

@@ -34,11 +34,18 @@ The debug build is slower, but it catches most memory errors and shows the line.
 | Space | Jump, or start Pong |
 | R | Restart the level (platformer) |
 | F1 | Show physics shapes |
+| F2 | Pause, or go on |
+| F3 | Pause, and move forward by one step (1/60 of a second) |
 | Escape | Quit |
 
 **Try this first:** run the platformer, change `jump_speed` in
 `samples/platformer/scripts/player.lua`, and save. The running game changes.
 Then add a typing mistake and save again.
+
+**When something behaves strangely,** press F1 to see the physics shapes, and F3 to
+go through it one step at a time. Keys that you press or hold during a pause count in
+the next step, so Space and then F3 shows the very beginning of a jump. A script that
+you save during a pause is loaded once the game goes on.
 
 ## Reading order
 
@@ -113,7 +120,8 @@ One pass of the loop, from `Engine::step()`:
 - **Every resource has one owner.** Its destructor frees it.
 - **Keep entity ids, not pointers.** Entities move around in memory.
 - **Spawning and destroying wait until the end of the step**, so loops are safe.
-- **The world is in metres, with +y up.** Only `Renderer` knows about pixels.
+- **The world is in metres, with +y up.** Only the `Camera` converts to and from
+  pixels.
 - **Box2D decides where bodies are.** Set velocities, or call `teleport`.
 - **A Lua mistake should never crash the engine.** It appears on the screen, and
   that script stops until its file is saved again. A level with a mistake in it is
@@ -162,7 +170,8 @@ return Thing
 | `physics.impulse(id, x, y)`, `physics.teleport(id, x, y)` | |
 | `physics.ground(id)` | What it is standing on, or nil |
 | `physics.raycast(x, y, dx, dy)` | id, x, y, nx, ny, or nil. Ignores sensors |
-| `input.axis("horizontal")`, `input.down(action)`, `input.pressed(action)` | |
+| `input.axis("horizontal")`, `input.down(action)`, `input.pressed(action)` | The mouse buttons are `"click"` and `"right_click"` |
+| `input.mouse()` | Returns x, y in the world, in metres |
 | `audio.play(file, volume)`, `camera.move(x, y)`, `camera.position()` | |
 | `hud.set(slot, text)`, `log(text)` | |
 | `game.load_level(name)` | Values stored in `game` survive level changes |

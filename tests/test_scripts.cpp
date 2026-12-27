@@ -460,3 +460,27 @@ TEST(scripts, scripts_never_see_something_already_destroyed) {
     CHECK(game.hud("ground") == "nil");
     CHECK(game.hud("ray") == "nil");
 }
+
+// A script asks where the mouse is, and whether its button was pressed.
+TEST(scripts, can_read_the_mouse) {
+    TinyGame game("local T = {}\n"
+                  "function T:start() camera.move(10, 20) end\n"
+                  "function T:update(dt)\n"
+                  "  local x, y = input.mouse()\n"
+                  "  hud.set('mouse', string.format('%.1f %.1f', x, y))\n"
+                  "  if input.pressed('click') then hud.set('click', 'yes') end\n"
+                  "end\n"
+                  "return T\n");
+
+    // The picture is 1280 by 720, with 64 pixels to a metre. This is one metre
+    // to the right of the middle, and one metre down.
+    game.engine->getInput().simulateMouse({704, 424});
+    game.step(2);
+    CHECK(game.hud("mouse") == "11.0 19.0");
+    CHECK(game.hud("click").empty());
+
+    game.engine->getInput().simulate("click", true);
+    game.step();
+    CHECK(game.hud("click") == "yes");
+    CHECK(game.scene().getScripts().error().empty());
+}

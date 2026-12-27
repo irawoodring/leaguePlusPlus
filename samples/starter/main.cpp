@@ -15,6 +15,7 @@
 //
 // THINGS TO TRY FIRST
 // - Change the colour and the size of the player.
+// - Let the player follow the mouse. See Input::mouse(), in input.hpp.
 // - Stop the player from leaving the screen. movePaddle(), in Pong, does it.
 // - Spawn a second square, and use separation() from math/shapes.hpp to notice
 //   when the two touch.

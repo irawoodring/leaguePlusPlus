@@ -8,12 +8,14 @@
 #include "check.hpp"
 #include "core/engine.hpp"
 
+using eng::Camera;
 using eng::Config;
 using eng::Engine;
 using eng::Entity;
 using eng::Scene;
 using eng::Services;
 using eng::Sprite;
+using eng::Vec2;
 
 namespace {
 
@@ -136,4 +138,126 @@ TEST(engine, missing_files_do_not_stop_the_game) {
 
     // Drawing the stand-in picture must work too.
     engine.draw(0.5f);
+}
+
+// Press F2, and the game must stand still. Press it again, and it goes on.
+TEST(engine, pausing_stops_the_game) {
+    Engine engine(headless());
+    engine.start(std::make_unique<CountingScene>());
+    auto& scene = static_cast<CountingScene&>(engine.currentScene());
+
+    // Presses a key, takes one step, and lets go again.
+    const auto press = [&](const std::string& action) {
+        engine.getInput().simulate(action, true);
+        engine.step();
+        engine.getInput().simulate(action, false);
+    };
+    engine.step();
+    CHECK(scene.updates == 1);
+
+    press("debug_pause");
+    for (int i = 0; i < 10; ++i) engine.step();
+    CHECK(scene.updates == 1);
+
+    // Drawing must work during a pause too, with the message on top.
+    engine.draw(0.5f);
+
+    // This jump is pressed during the pause, and then the game goes on. By then
+    // it is old, so it must not count.
+    press("jump");
+    press("debug_pause");
+    engine.step();
+    CHECK(scene.updates == 3);
+    CHECK(scene.jumps == 0);
+}
+
+// F3 moves the game by exactly one step, however long we wait afterwards.
+TEST(engine, a_paused_game_can_take_single_steps) {
+    Engine engine(headless());
+    engine.start(std::make_unique<CountingScene>());
+    auto& scene = static_cast<CountingScene&>(engine.currentScene());
+
+    // The game is still running, so this one also pauses it.
+    for (int expected = 1; expected <= 3; ++expected) {
+        engine.getInput().simulate("debug_step", true);
+        for (int i = 0; i < 5; ++i) engine.step();
+        engine.getInput().simulate("debug_step", false);
+        CHECK(scene.updates == expected);
+    }
+
+    // A jump that is pressed during the pause waits for the next step, and is
+    // seen only once.
+    engine.getInput().simulate("jump", true);
+    for (int i = 0; i < 5; ++i) engine.step();
+    CHECK(scene.jumps == 0);
+    for (int i = 0; i < 2; ++i) {
+        engine.getInput().simulate("debug_step", true);
+        engine.step();
+        engine.getInput().simulate("debug_step", false);
+    }
+    CHECK(scene.jumps == 1);
+}
+
+// Nothing may slide while the game is paused. Drawing blends the last position
+// with the current one, so during a pause the two must be the same.
+TEST(engine, a_paused_picture_stands_still) {
+    // A scene with one thing in it, which moves in every step.
+    struct Moving : Scene {
+        void start(Services&) override {
+            Entity e;
+            e.tag = "mover";
+            world.spawn(std::move(e));
+        }
+        void update(Services&, float) override {
+            world.findTag("mover")->transform.position.x += 1;
+            world.camera.center.x += 1;
+        }
+    };
+    Engine engine(headless());
+    engine.start(std::make_unique<Moving>());
+    engine.getInput().simulate("debug_step", true);
+    engine.step();
+    engine.step();
+
+    auto& world = engine.currentScene().world;
+    const Entity& e = *world.findTag("mover");
+    CHECK(e.transform.position.x == 1);
+    CHECK(e.previous.position.x == e.transform.position.x);
+    CHECK(world.camera.previousCenter.x == world.camera.center.x);
+}
+
+// The middle of the picture is wherever the camera looks. Up is +y in the
+// world, but towards 0 on the screen.
+TEST(engine, the_camera_converts_between_pixels_and_metres) {
+    Camera camera;
+    camera.screenSize = {1280, 720};
+    camera.center = {5, 3};
+    camera.pixelsPerUnit = 64;
+
+    const Vec2 middle = camera.toWorld({640, 360});
+    CHECK_NEAR(middle.x, 5, 0.001f);
+    CHECK_NEAR(middle.y, 3, 0.001f);
+
+    // One metre to the right, and one metre up.
+    const Vec2 corner = camera.toWorld({704, 296});
+    CHECK_NEAR(corner.x, 6, 0.001f);
+    CHECK_NEAR(corner.y, 4, 0.001f);
+
+    // There and back again.
+    const Vec2 back = camera.toScreen(camera.toWorld({100, 200}));
+    CHECK_NEAR(back.x, 100, 0.01f);
+    CHECK_NEAR(back.y, 200, 0.01f);
+}
+
+// The engine tells the camera how large the picture is. Our test picture has
+// 320 by 180 pixels, so its middle is at (160, 90).
+TEST(engine, the_mouse_points_at_a_place_in_the_world) {
+    Engine engine(headless());
+    engine.start(std::make_unique<CountingScene>());
+    engine.getInput().simulateMouse({160, 90});
+
+    const Camera& camera = engine.currentScene().world.camera;
+    const Vec2 target = camera.toWorld(engine.getInput().mouse());
+    CHECK_NEAR(target.x, camera.center.x, 0.001f);
+    CHECK_NEAR(target.y, camera.center.y, 0.001f);
 }

@@ -1,7 +1,7 @@
 // L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
 // File: engine/services/input.cpp
 //
-// Keeps track of the keyboard.
+// Keeps track of the keyboard and the mouse.
 //
 // HOW A PROGRAM HEARS ABOUT KEYS
 // The operating system does not let us look at the keyboard directly. It sends
@@ -19,7 +19,26 @@
 // For logError(), to report keys that do not exist.
 #include "platform/log.hpp"
 
+// To find out where the mouse is in the picture.
+#include "services/renderer.hpp"
+
 namespace eng {
+
+// Keys and mouse buttons share one list, so that down() and pressed() work for
+// both. SDL numbers the keys from 0 to 511, and the buttons from 1. So we add
+// 1000 to a button, and then the two can never be confused.
+static constexpr int firstMouseButton = 1000;
+
+// Returns our number for the name of a key or a button, or 0 if there is no
+// such thing. SDL uses 0 for "unknown" as well.
+static int codeFromName(const std::string& name) {
+    if (name == "Mouse Left") return firstMouseButton + SDL_BUTTON_LEFT;
+    if (name == "Mouse Right") return firstMouseButton + SDL_BUTTON_RIGHT;
+    if (name == "Mouse Middle") return firstMouseButton + SDL_BUTTON_MIDDLE;
+
+    // A SCANCODE is the number of a key's place on the keyboard.
+    return SDL_GetScancodeFromName(name.c_str());
+}
 
 // The usual controls. One key may do several things: Up means both "up" and
 // "jump", and a game uses whichever one it needs.
@@ -31,11 +50,17 @@ Input::Input() {
     bind("jump", {"Space", "Up", "W"});
     bind("confirm", {"Return", "Space"});
     bind("restart", {"R"});
+    bind("click", {"Mouse Left"});
+    bind("right_click", {"Mouse Right"});
+
+    // These belong to the engine. See Engine::step().
     bind("debug", {"F1"});
+    bind("debug_pause", {"F2"});
+    bind("debug_step", {"F3"});
     bind("quit", {"Escape"});
 }
 
-// Turns names such as "Space" into SDL's numbers, and stores them.
+// Turns names such as "Space" into numbers, and stores them.
 void Input::bind(const std::string& action, const std::vector<std::string>& keys) {
     // A new, empty list, which the loop below fills.
     std::vector<int> codes;
@@ -43,8 +68,7 @@ void Input::bind(const std::string& action, const std::vector<std::string>& keys
     // A RANGE-BASED FOR LOOP: "for each key in keys". It is shorter and safer
     // than counting with an index, because it cannot run off the end.
     for (const std::string& key : keys) {
-        // A SCANCODE is the number of a key's place on the keyboard.
-        const SDL_Scancode code = SDL_GetScancodeFromName(key.c_str());
+        const int code = codeFromName(key);
 
         // Report a spelling mistake, rather than having a key that silently
         // does nothing.
@@ -85,6 +109,10 @@ bool Input::down(const std::string& action) const {
 
 // contains() asks a set whether something is in it.
 bool Input::pressed(const std::string& action) const { return justPressed.contains(action); }
+
+// erase() also tells us how many things it has removed. Here that is 1 if the
+// action was in the set, and 0 if it was not.
+bool Input::consume(const std::string& action) { return justPressed.erase(action) > 0; }
 
 // Pressing both directions at once gives 1 - 1 = 0, so the player stands still
 // instead of favouring one side.
@@ -128,7 +156,7 @@ void Input::simulate(const std::string& action, bool isDown) {
 
 // Events wait in a queue. We take them out one at a time, until SDL_PollEvent
 // returns false because the queue is empty.
-void Input::poll() {
+void Input::poll(const Renderer& renderer) {
     // SDL fills in this variable for each event.
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
@@ -144,11 +172,27 @@ void Input::poll() {
                 if (!event.key.repeat) setKey(event.key.scancode, true);
                 break;
             case SDL_EVENT_KEY_UP: setKey(event.key.scancode, false); break;
+
+            // The mouse speaks in places in the window. We want to know the
+            // place in the picture, and the Renderer can tell us.
+            case SDL_EVENT_MOUSE_MOTION:
+                mousePosition = renderer.windowToScreen({event.motion.x, event.motion.y});
+                break;
+
+            // Treat a button just like a key. We look at the position again,
+            // because the first click after coming back from another program
+            // may arrive before any movement does.
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            case SDL_EVENT_MOUSE_BUTTON_UP:
+                mousePosition = renderer.windowToScreen({event.button.x, event.button.y});
+                setKey(firstMouseButton + event.button.button, event.button.down);
+                break;
+
             // Key-up events go to another program after we lose focus, so
             // without this the player would keep running.
             case SDL_EVENT_WINDOW_FOCUS_LOST: keysDown.clear(); break;
 
-            // Ignore all other kinds of event, such as moving the mouse.
+            // Ignore all other kinds of event, such as turning the mouse wheel.
             default: break;
         }
     }

@@ -10,7 +10,7 @@
 // TWO WAYS OF MEASURING
 // The world uses metres, with y pointing up, as in mathematics. The screen uses
 // pixels, with y pointing DOWN from the top left corner, as computers have
-// always done. Mixing them up is a very common mistake. So only this class
+// always done. Mixing them up is a very common mistake. So only the Camera
 // converts between them, and everything else works in metres.
 
 #pragma once
@@ -36,6 +36,17 @@ struct Camera {
     Vec2 center;
     Vec2 previousCenter;       // where it was one step ago, for smooth drawing
     float pixelsPerUnit = 64;  // zoom: how many pixels one metre covers
+    Vec2 screenSize{1280, 720};  // in pixels. The Engine fills in the real one.
+
+    // Converts a place in the world (metres) into a place on the screen
+    // (pixels).
+    Vec2 toScreen(Vec2 metres) const;
+
+    // Converts a place on the screen into a place in the world. This tells you
+    // what the mouse is pointing at:
+    //
+    //     const Vec2 target = world.camera.toWorld(services.input.mouse());
+    Vec2 toWorld(Vec2 pixels) const;
 };
 
 // Draws to the window. "World" functions take metres and use the camera.
@@ -109,6 +120,11 @@ public:
     // game.
     Vec2 screenSize() const { return size; }
 
+    // Converts a place in the window into a place in the picture. They differ
+    // when the player has made the window larger, or when there are black bars
+    // beside the picture. The Input uses this for the mouse.
+    Vec2 windowToScreen(Vec2 p) const;
+
     // Loads a picture from a file. If that fails, it returns a bright
     // checkerboard, so a missing image is easy to see but does not stop the
     // game.
@@ -122,11 +138,6 @@ public:
     bool saveScreenshot(const std::string& path);
 
 private:
-    // Converts a place in the world (metres) into a place on the screen
-    // (pixels). This is the one function that knows about both ways of
-    // measuring.
-    Vec2 worldToScreen(Vec2 p) const;
-
     SDL_Renderer* renderer = nullptr;
     std::unique_ptr<Texture> white;  // tinted and stretched to draw solid boxes
 

@@ -228,6 +228,15 @@ void bindEngine(ScriptState& s) {
     input["pressed"] = [&s](const std::string& action) { return s.services.input.pressed(action); };
     input["axis"] = [&s](const std::string& name) { return s.services.input.axis(name); };
 
+    // Where the mouse is, in metres. Scripts never deal with pixels, so we ask
+    // the camera to convert it here.
+    //
+    // In Lua:  local x, y = input.mouse()
+    input["mouse"] = [&s] {
+        const Vec2 p = s.world.camera.toWorld(s.services.input.mouse());
+        return std::make_tuple(p.x, p.y);
+    };
+
     // AUDIO: sound effects.
     sol::table audio = s.lua.create_named_table("audio");
 

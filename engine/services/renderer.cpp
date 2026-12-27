@@ -3,7 +3,7 @@
 //
 // Does the drawing, by asking SDL.
 //
-// If this is your first look, read worldToScreen() and drawTexture() first.
+// If this is your first look, read toScreen() and drawTexture() first.
 // They are the heart of it. The rest is mostly passing requests on to SDL.
 
 #include "services/renderer.hpp"
@@ -130,12 +130,30 @@ void Renderer::present() { SDL_RenderPresent(renderer); }
 // Notice "+ d.x" but "- d.y". That minus sign turns y the other way up.
 //
 // The world has +y up and its origin anywhere. The screen has +y down and its
-// origin at the top left. This function is the only place that knows both.
-Vec2 Renderer::worldToScreen(Vec2 p) const {
+// origin at the top left. This function and the next are the only places that
+// know both.
+Vec2 Camera::toScreen(Vec2 metres) const {
     // See how close this is to the explanation above? That is the reward for
     // teaching C++ how to subtract and multiply vectors.
-    const Vec2 d = (p - camera.center) * camera.pixelsPerUnit;
-    return {size.x / 2 + d.x, size.y / 2 - d.y};
+    const Vec2 d = (metres - center) * pixelsPerUnit;
+    return {screenSize.x / 2 + d.x, screenSize.y / 2 - d.y};
+}
+
+// The way back: undo the same three steps, in the opposite order. It is like
+// shoes and socks. You put the socks on first, but take them off last.
+Vec2 Camera::toWorld(Vec2 pixels) const {
+    const Vec2 d{pixels.x - screenSize.x / 2, screenSize.y / 2 - pixels.y};
+
+    // Multiplying by 1 / zoom is the same as dividing by the zoom.
+    return center + d * (1 / pixelsPerUnit);
+}
+
+// SDL did the stretching, so SDL knows how to undo it. It puts its two answers
+// into "x" and "y", which is why we give it their addresses.
+Vec2 Renderer::windowToScreen(Vec2 p) const {
+    float x = p.x, y = p.y;
+    SDL_RenderCoordinatesFromWindow(renderer, p.x, p.y, &x, &y);
+    return {x, y};
 }
 
 // Copies part of an image ("source", in pixels) to a place in the world
@@ -143,8 +161,8 @@ Vec2 Renderer::worldToScreen(Vec2 p) const {
 void Renderer::drawTexture(const Texture& texture, Rect source, Vec2 center, Vec2 boxSize,
                            float rotation, bool flipX, Color tint) {
     // Up is +y in the world, so the TOP left corner has a plus sign for y.
-    Vec2 topLeft = worldToScreen(center + Vec2{-boxSize.x / 2, boxSize.y / 2});
-    Vec2 bottomRight = worldToScreen(center + Vec2{boxSize.x / 2, -boxSize.y / 2});
+    Vec2 topLeft = camera.toScreen(center + Vec2{-boxSize.x / 2, boxSize.y / 2});
+    Vec2 bottomRight = camera.toScreen(center + Vec2{boxSize.x / 2, -boxSize.y / 2});
 
     // Without this, one tile might end at pixel 63.6 and the next begin at
     // 63.7. Rounding both to 64 closes the gap. We leave tilted pictures alone,
@@ -188,7 +206,7 @@ void Renderer::fillBox(Vec2 center, Vec2 boxSize, Color color, float rotation) {
 
 // We may define two variables in one line, if they have the same type.
 void Renderer::drawLine(Vec2 from, Vec2 to, Color c) {
-    const Vec2 a = worldToScreen(from), b = worldToScreen(to);
+    const Vec2 a = camera.toScreen(from), b = camera.toScreen(to);
 
     // As in begin(): first choose the colour, and then draw with it.
     SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
