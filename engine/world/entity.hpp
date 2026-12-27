@@ -95,10 +95,37 @@ enum class BodyShape { Box, Circle, Capsule };
 // This object must be MOVABLE. Entities live in a std::vector, and a growing
 // vector has to move its contents to a larger piece of memory.
 //
-// - COPYING makes a second one, like photocopying a page. That is forbidden
-//   here, since two owners would both destroy the same body.
+// COPYING AND MOVING
+// This is one of the harder ideas in C++. Take your time, and come back to it
+// later if you need to. You can write games without knowing the details.
+//
+// - COPYING makes a second one, like photocopying a page. Afterwards there are
+//   two. That is forbidden here, since two owners would both destroy the same
+//   body.
 // - MOVING hands it over, like passing on a key. The old holder is left with
 //   nothing, so there is still only one owner.
+//
+// Usually C++ copies. To move something that has a name, we have to say so:
+//
+//     Entity coin;
+//     world.spawn(coin);             // Error! An Entity cannot be copied.
+//     world.spawn(std::move(coin));  // Fine. The world has it now.
+//
+// WHAT DOES std::move DO?
+// The name is misleading, because std::move does not move anything! It only
+// gives permission. It says: "I have finished with this, so you may take what
+// is inside". The function that receives it does the real moving.
+//
+// It also does not move an object to another place on the screen. That is a job
+// for Physics::teleport().
+//
+// THREE RULES
+// - After std::move(x), do not use x again, unless you give it a new value
+//   first. The variable still exists, but you cannot rely on what is in it.
+// - You do not need it for something without a name, such as the result of a
+//   function. Nobody else could be using that, so C++ moves it by itself.
+// - Do not write "return std::move(x);" for a local variable. "return x;" is
+//   enough, and is often faster.
 class BodyHandle {
 public:
     // Makes an empty handle, which owns nothing.
@@ -113,9 +140,33 @@ public:
     // Take over the body of another handle, which is left with nothing, or with
     // our old body.
     //
-    // Two "&" mark something that may be moved from. The first function makes a
-    // new handle, and the second replaces an existing one. "noexcept" promises
-    // that they never throw, which lets std::vector use them safely.
+    // ADVANCED: you can skip these two functions for now. They are the "real
+    // moving" that is mentioned above. We have to write them ourselves, because
+    // only we know that a body must never have two owners.
+    //
+    // How to read "BodyHandle&& other":
+    // - One "&" is a reference to something that somebody still wants to keep.
+    // - Two "&" is a reference to something that may be emptied. It is what
+    //   std::move gives us. (It has nothing to do with the "&&" that means
+    //   "and".)
+    //
+    // The first function is the MOVE CONSTRUCTOR. It makes a new handle out of
+    // an old one:
+    //
+    //     BodyHandle b = std::move(a);
+    //
+    // The second is the MOVE ASSIGNMENT. It replaces a handle that already
+    // exists:
+    //
+    //     b = std::move(a);
+    //
+    // Since we wrote these, C++ no longer offers to copy a BodyHandle. That is
+    // just what we want, so we do not even need the "= delete" lines from
+    // window.hpp.
+    //
+    // "noexcept" promises that they never throw an exception. A std::vector
+    // looks for this promise. When it moves everything to a larger piece of
+    // memory, a failure half way would leave it in pieces.
     BodyHandle(BodyHandle&& other) noexcept;
     BodyHandle& operator=(BodyHandle&& other) noexcept;
 
@@ -172,7 +223,8 @@ struct Script {
 // does.
 //
 // Because Body cannot be copied, an Entity cannot be copied either. Use
-// std::move(entity) to hand one over.
+// std::move(entity) to hand one over. See BodyHandle, further up, for what that
+// means.
 struct Entity {
     EntityId id = 0;
 

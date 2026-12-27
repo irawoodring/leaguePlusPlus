@@ -28,8 +28,18 @@ Engine::Engine(const Config& c)
       assets(renderer, audio, c.assetFolder),
       services{input, audio, assets} {}
 
-// Assigning to "scene" destroys the old scene, and keeps the new one.
+// Makes "next" the current scene.
 void Engine::enter(std::unique_ptr<Scene> next) {
+    // Three things happen in this short line:
+    // - The scene that we had until now is destroyed, with everything in it.
+    // - "scene" becomes the owner of the new one.
+    // - "next" is left empty. It is nullptr from now on.
+    //
+    // Without std::move, this would be an attempt to COPY the unique_ptr, and
+    // the compiler would not allow it. There can only be one owner.
+    //
+    // From here on we must write "scene", and never "next". Following an empty
+    // pointer would crash the game.
     scene = std::move(next);
 
     // Let the new scene set itself up.
@@ -42,7 +52,11 @@ void Engine::enter(std::unique_ptr<Scene> next) {
     scene->world.camera.previousCenter = scene->world.camera.center;
 }
 
-// A public name for the same thing. std::move passes on the ownership.
+// A public name for the same thing.
+//
+// The scene is handed on twice: the caller gives it to "first", and we give it
+// to enter(). A parameter with a name is never moved by itself, even if it is
+// about to disappear. So we have to write std::move.
 void Engine::start(std::unique_ptr<Scene> first) { enter(std::move(first)); }
 
 // The order matters:
@@ -82,6 +96,10 @@ void Engine::step() {
 
     // Only change scene here, at the very end. If a scene were deleted in the
     // middle of its own update(), it would crash.
+    //
+    // With std::move, we let enter() take the new scene out of the old one.
+    // This has to happen before the old scene is destroyed. Otherwise the new
+    // one, which it owns, would be destroyed too.
     if (scene->next) enter(std::move(scene->next));
 }
 

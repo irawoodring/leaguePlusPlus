@@ -11,6 +11,9 @@
 namespace eng {
 
 // Only store the settings. The real work begins in start().
+//
+// std::move saves a copy, because "f" and "level" are not needed after this. It
+// would work without it as well. See the constructor in assets.cpp.
 ScriptScene::ScriptScene(std::filesystem::path f, std::string level)
     : folder(std::move(f)), firstLevel(std::move(level)) {}
 

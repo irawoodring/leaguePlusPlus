@@ -174,6 +174,10 @@ static void updateInstances(ScriptState& s) {
         instance.self[sol::metatable_key] = s.lua.create_table_with("__index", methods);
 
         // Store it under the entity's id, so that we can find it again quickly.
+        //
+        // "instance" was only needed to prepare the values. std::move lets the
+        // map take them over, instead of copying them. The loop makes a new,
+        // fresh "instance" for the next entity.
         s.instances.emplace(e.id, std::move(instance));
     }
 
@@ -194,6 +198,8 @@ static void updateInstances(ScriptState& s) {
 
 // This fills in the members of ScriptState by name, in order. The dots are not
 // a mistake: ".world = world" means "set the member called world".
+//
+// std::move(folder) hands over the text of the path, to save a copy.
 Scripts::Scripts(Services services, World& world, Physics& physics, fs::path folder)
     : state(new ScriptState{.lua = {}, .services = services, .world = world, .physics = physics,
                             .folder = std::move(folder), .classes = {}, .instances = {}, .hud = {},
@@ -339,7 +345,12 @@ bool Scripts::loadLevel(const std::string& name) {
         s.hud.clear();
         std::erase_if(s.errors, [](const auto& item) { return item.first == "level"; });
 
-        // ...and in with the new.
+        // ...and in with the new. The world takes each entity out of our list.
+        // An Entity cannot be copied, so std::move is required here. It leaves
+        // a list of empty shells, which goes away at the end of this block.
+        //
+        // The "&" matters too. Without it, the loop would try to copy each
+        // entity.
         for (Entity& e : entities) s.world.spawn(std::move(e));
 
         // Put the new entities into the world straight away.

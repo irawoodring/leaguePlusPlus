@@ -48,7 +48,9 @@ struct Sandbox {
         e.body->size = size;
         e.body->sensor = sensor;
 
-        // Hand the entity over to the world.
+        // Hand the entity over to the world. From here on, "e" is empty. That
+        // is why callers get an id, with which they can find the entity in the
+        // world.
         return world.spawn(std::move(e));
     }
 

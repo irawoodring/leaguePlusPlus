@@ -34,7 +34,7 @@
 // them may clash with yours. So we never do it. And we keep these lines out of
 // headers, because they would affect every file that includes the header.  This
 // is called "Polluting the Namespace" and it is a jerk-move.  It makes it very
-// hard for people using your code to figure out why their code suddently stopped
+// hard for people using your code to figure out why their code suddenly stopped
 // working.  DON'T DO IT.
 using eng::Box;
 using eng::Color;
@@ -86,7 +86,9 @@ Entity makeBlock(Vec2 position, Vec2 size, Color color) {
     e.sprite->size = size;
     e.sprite->tint = color;
 
-    // An Entity cannot be copied, but returning one is fine. C++ moves it out.
+    // An Entity cannot be copied, but returning one is fine. C++ hands it to
+    // the caller. Do not write "return std::move(e)". It is not needed here,
+    // and can even be slower.
     return e;
 }
 
@@ -261,11 +263,20 @@ private:
 // PlayScene: it has no entities, only text.
 class TitleScene : public Scene {
 public:
+    // Keeps the message, to show it later.
+    //
+    // std::move(m) means: "I have finished with m, so take the text out of it,
+    // and do not copy it". It is only a small saving, and "message(m)" would
+    // work too. In other places std::move is required. BodyHandle, in
+    // engine/world/entity.hpp, explains the whole idea.
     explicit TitleScene(std::string m) : message(std::move(m)) { background = {18, 22, 34, 255}; }
 
     void update(Services& services, float) override {
         // make_unique creates the new scene, and changeTo() hands it to the
         // engine.
+        //
+        // There is no std::move here, because the new scene has no name yet.
+        // Nobody else could be using it, so C++ moves it by itself.
         if (services.input.pressed("confirm")) changeTo(std::make_unique<PlayScene>());
     }
     void drawOverlay(Renderer& r) override {

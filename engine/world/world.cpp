@@ -24,16 +24,36 @@ BodyHandle::~BodyHandle() {
     if (b2Body_IsValid(id)) b2DestroyBody(id);
 }
 
-// std::exchange puts a new value in, and gives the old one back. So in one
-// step, we take other's id and leave it with "no body".
+// The move constructor. It takes the body, and leaves the other handle empty.
+// If both kept it, it would be destroyed twice.
 //
-// Moving takes the body and leaves the other handle empty. If both kept it, it
-// would be destroyed twice.
+// std::exchange(x, y) puts y into x, and gives back what was in x before. So
+// this one line does two things. It is short for:
+//
+//     id = other.id;              // Take the body.
+//     other.id = b2_nullBodyId;   // Leave nothing behind.
+//
+// Say that a holds body 7, and we write "BodyHandle b = std::move(a);":
+//
+//     before:   a = 7
+//     after:    a = nothing,   b = 7
+//
+// When a is destroyed later, its destructor finds nothing, and does nothing.
+// Body 7 is destroyed once, by b.
 BodyHandle::BodyHandle(BodyHandle&& other) noexcept
     : id(std::exchange(other.id, b2_nullBodyId)) {}
 
-// Swapping is a neat way to replace something. We get the new body, and "other"
-// gets our old one, and cleans it up when it is destroyed.
+// The move assignment. This time we may already have a body of our own, and it
+// must not be forgotten, or nobody would ever destroy it.
+//
+// Swapping is a neat way to do that. We get the new body, and "other" gets our
+// old one, and cleans it up when it is destroyed. Say that a holds 7 and b
+// holds 4, and we write "b = std::move(a);":
+//
+//     before:   a = 7,   b = 4
+//     after:    a = 4,   b = 7
+//
+// "return *this" gives back the object itself, as with "+=" in vec2.hpp.
 BodyHandle& BodyHandle::operator=(BodyHandle&& other) noexcept {
     std::swap(id, other.id);  // `other` now destroys our old body
     return *this;
@@ -47,10 +67,17 @@ EntityId World::spawn(Entity entity) {
     // It was in the same place one step ago, as far as drawing is concerned.
     entity.previous = entity.transform;
 
-    // Join the queue. We must use std::move, because an Entity cannot be
-    // copied. back() is the last item in the vector, which is the one we just
-    // added.
+    // Join the queue. "entity" is a variable of this function, and it would be
+    // gone at the closing bracket anyway. So we let the vector take what is
+    // inside.
+    //
+    // We must use std::move, because an Entity cannot be copied. Without it,
+    // the compiler refuses. BodyHandle, in entity.hpp, explains why.
     pending.push_back(std::move(entity));
+
+    // From here on, we must not use "entity", because it has been emptied. That
+    // is why we ask the vector for the id. back() is the last item in it, which
+    // is the one we just added.
     return pending.back().id;
 }
 
@@ -106,9 +133,15 @@ Entity* World::findTag(const std::string& tag) {
 // Move everybody who is waiting onto the end of the main list. They all have
 // higher ids than anyone already there, so the list stays in order.
 void World::flush() {
+    // This is a cousin of std::move, and this one really does move things! It
+    // goes through a whole list, and moves every item in it. std::back_inserter
+    // means "add each one at the end of this list".
+    //
+    // Afterwards, "pending" is as long as before, but its entities are empty
+    // shells. So the next thing to do is to throw those away.
     std::ranges::move(pending, std::back_inserter(active));
 
-    // The queue is empty again.
+    // Now the queue is really empty.
     pending.clear();
 
     // Remove every entity for which the small function (a lambda) says true.

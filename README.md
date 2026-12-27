@@ -72,7 +72,8 @@ You do not need to understand everything at once. Each step builds on the last.
 | `std::vector`, `std::map`, `std::set` | `engine/services/input.hpp` |
 | Lambdas, range-based `for`, `switch` | `engine/services/input.cpp` |
 | Caching, dependency injection | `engine/services/assets.hpp` |
-| Composition, enums, copying and moving | `engine/world/entity.hpp` |
+| Composition, enums | `engine/world/entity.hpp` |
+| Copying and moving, `std::move`, `&&` | `BodyHandle` in `engine/world/entity.hpp`, then `world.cpp` |
 | Binary search | `engine/world/world.cpp` |
 | Inheritance and virtual functions | `engine/core/scene.hpp` |
 | The game loop and the fixed timestep | `engine/core/engine.cpp` |

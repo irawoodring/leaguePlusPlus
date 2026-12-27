@@ -123,6 +123,8 @@ TEST(engine, missing_files_do_not_stop_the_game) {
             e.sprite->texture = s.assets.texture("nothing.png");
             CHECK(e.sprite->texture != nullptr);  // the checkerboard
             CHECK(s.assets.sound("nothing.wav") == nullptr);
+
+            // Hand it over. From here on, "e" is empty, and must not be used.
             world.spawn(std::move(e));
         }
     };

@@ -13,8 +13,16 @@
 
 namespace eng {
 
-// std::move hands over the contents of "f", instead of copying them. The old
-// variable is left empty, which is fine, because we have finished with it.
+// A path contains text, and copying text takes a little time. "f" is our own
+// variable, and we do not need it after this line. So std::move lets "folder"
+// take the text out of it, instead of making a second copy.
+//
+// This is only a small saving. "folder(f)" would work just as well here, unlike
+// in World::spawn(), where std::move is required. But you will see it in a lot
+// of C++ code, so it is good to recognise it.
+//
+// Notice that we do NOT move "r" and "a". They are references to things that
+// belong to the Engine, and we are only borrowing them.
 Assets::Assets(Renderer& r, Audio& a, std::filesystem::path f)
     : renderer(r), audio(a), folder(std::move(f)) {}
 

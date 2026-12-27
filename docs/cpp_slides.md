@@ -715,6 +715,7 @@ Assets::Assets(Renderer& r, Audio& a, std::filesystem::path f)
 
 - After the `:` comes a list that gives each member its first value: `renderer` gets `r`, `audio` gets `a`, and so on.
 - The body `{}` is empty, because there is nothing left to do.
+- You can read `folder(std::move(f))` as `folder(f)` for now. Part 6 explains `std::move`.
 
 `explicit` in front of a constructor means "only when I ask for it". It stops C++ from converting things silently.
 
@@ -851,25 +852,186 @@ The opposite is `= default`: "compiler, please write the usual version for me".
 
 ---
 
-# `std::move`: hand it over
+# Copying and moving
 
-If something cannot be copied, it can still be given away:
+| | Copying | Moving |
+|---|---|---|
+| Like | photocopying a page | handing over a key |
+| Afterwards | there are two | there is one, with a new owner |
+| The old variable | is unchanged | has been emptied |
+
+Usually, C++ **copies**:
+
+```cpp
+std::string a = "hello";
+std::string b = a;      // Now there are two.
+```
+
+Some things must never have two owners, so they **cannot** be copied: a `unique_ptr`, a `Window`, and in our engine also an `Entity`. A `unique_ptr` and an `Entity` can still be **moved**.
+
+---
+
+# `std::move`: hand it over
 
 ```cpp
 // engine/core/engine.cpp
 scene = std::move(next);
 ```
 
-Think of a key. After you hand it over, you no longer have it. So do not use `next` after this line.
+| | `next` | `scene` |
+|---|---|---|
+| before | the new level | the old level |
+| after | empty (`nullptr`) | the new level |
 
-`&&` after a type marks something that may be moved from:
+The old level had only one owner. That owner has let go, so it is destroyed.
+
+---
+
+# `std::move` has a misleading name
+
+It does **not** move anything by itself. It only gives permission:
+
+> "I have finished with this. You may take what is inside."
+
+Whoever receives it does the real moving.
+
+It also has nothing to do with moving things around on the screen!
+
+```cpp
+// samples/pong/pong.cpp
+b.transform.position += velocity * dt;
+```
+
+That is how the ball moves.
+
+---
+
+# If you forget it
+
+```cpp
+Entity coin;
+world.spawn(coin);              // Error!
+world.spawn(std::move(coin));   // Fine.
+```
+
+The compiler says something like this:
+
+```text
+error: call to implicitly-deleted copy constructor of 'Entity'
+```
+
+Read it as: "you are trying to copy something that cannot be copied".
+
+Ask yourself: do I want to **hand it over**? Then write `std::move`. Do I only want to **look at it**? Then use a reference, `const Entity&`.
+
+---
+
+# After the move: hands off
+
+```cpp
+Entity coin;
+const eng::EntityId id = world.spawn(std::move(coin));
+// Do not use coin any more. The world has it now.
+
+Entity* again = world.find(id);   // This is how to reach it.
+```
+
+The variable `coin` still exists, but you cannot rely on what is in it. The compiler will **not** warn you!
+
+You may use the variable again after giving it a new value: `coin = Entity{};`
+
+---
+
+# When is it not needed?
+
+**When it has no name.** Nobody else could be using it, so C++ moves it by itself:
+
+```cpp
+// samples/pong/pong.cpp
+if (services.input.pressed("confirm")) changeTo(std::make_unique<PlayScene>());
+```
+
+**When you return a local variable.** Just write `return e;`
+
+**When a copy would work too.** Here it only saves a little time:
+
+```cpp
+// samples/pong/pong.cpp
+explicit TitleScene(std::string m) : message(std::move(m)) {
+```
+
+`message(m)` would do the same job, but copy the text first.
+
+---
+
+# Advanced: `&&` after a type
+
+**You can skip this slide and the next one.** Most code never needs them.
 
 ```cpp
 // engine/world/entity.hpp
 BodyHandle(BodyHandle&& other) noexcept;
 ```
 
-`noexcept` promises that this function never fails with an exception.
+| Parameter | Means |
+|---|---|
+| `const BodyHandle& other` | I will only look at it |
+| `BodyHandle&& other` | I may empty it |
+
+This is a **move constructor**. It makes a new object out of an old one, and it is what does the real moving after a `std::move`.
+
+`noexcept` promises that it never fails with an exception.
+
+---
+
+# Advanced: what moving really does
+
+```cpp
+// engine/world/world.cpp
+BodyHandle::BodyHandle(BodyHandle&& other) noexcept
+    : id(std::exchange(other.id, b2_nullBodyId)) {}
+```
+
+`std::exchange(x, y)` puts `y` into `x`, and gives back the **old** `x`. So:
+
+1. We take the other handle's body.
+2. The other handle is left with "no body".
+
+| | `other` | the new handle |
+|---|---|---|
+| before | body 7 | |
+| after | no body | body 7 |
+
+Without step 2, both would destroy body 7, and that is a serious mistake.
+
+---
+
+# Decipher this (3)
+
+```cpp
+// engine/world/world.cpp
+EntityId World::spawn(Entity entity) {
+    entity.id = nextId++;
+    ...
+    pending.push_back(std::move(entity));
+    ...
+    return pending.back().id;
+}
+```
+
+`pending` is a `std::vector`, a list. `back()` is the last item in it.
+
+1. Why does it say `std::move(entity)`, and not just `entity`?
+2. Why does the last line not say `return entity.id;`?
+
+---
+
+# Answer (3)
+
+1. An `Entity` cannot be copied. The list must take it over.
+2. After the move, `entity` must not be used. So we ask for the one in the list.
+
+In this case `entity.id` would probably still hold the right number, because moving a plain number only copies it. But a reader would have to know that. **The simple rule is safer: after `std::move`, hands off.**
 
 ---
 
@@ -1035,7 +1197,7 @@ So: **remove everyone who is not alive.**
 
 ---
 
-# Decipher this (3)
+# Decipher this (4)
 
 ```cpp
 // engine/services/input.cpp
@@ -1050,7 +1212,7 @@ return std::ranges::any_of(found->second, [&](int key) { return keysDown.contain
 
 ---
 
-# Answer (3)
+# Answer (4)
 
 1. `key`: one key number from the list.
 2. It uses `keysDown`, which comes from outside the lambda.
@@ -1248,7 +1410,7 @@ This happens 60 times a second. You can now read every line of it!
 
 ---
 
-# Decipher this (4)
+# Decipher this (5)
 
 ```cpp
 // samples/pong/pong.cpp
@@ -1268,7 +1430,7 @@ b.transform.position += *push;
 
 ---
 
-# Answer (4)
+# Answer (5)
 
 1. When the ball and the paddle do **not** overlap.
 2. If they do not touch, **or** the ball is already moving away.
@@ -1278,7 +1440,7 @@ b.transform.position += *push;
 
 ---
 
-# Decipher this (5)
+# Decipher this (6)
 
 ```cpp
 // engine/services/assets.cpp
@@ -1298,7 +1460,7 @@ const Texture* Assets::texture(const std::string& file) {
 
 ---
 
-# Answer (5)
+# Answer (6)
 
 1. It is not in the map, so it is loaded and added. (`emplace` adds an entry, and `.first` is the place where it went.)
 2. It is found at once, and nothing is loaded. This is called **caching**.
@@ -1653,7 +1815,7 @@ Never put your own files in it, and never commit it to Git.
 
 ---
 
-# Decipher this (6)
+# Decipher this (7)
 
 ```cmake
 # CMakeLists.txt
@@ -1671,7 +1833,7 @@ else()
 
 ---
 
-# Answer (6)
+# Answer (7)
 
 1. Microsoft's compiler writes its options differently.
 2. `project_options` has nothing to compile itself. The options are for everyone who **uses** it, such as `engine`.
@@ -1708,8 +1870,7 @@ This is a good pattern. The options are written once, and the engine, the games 
 
 | You see | Read it as |
 |---|---|
-| `const` | will not change |
-| `constexpr` | known when compiling |
+| `const` / `constexpr` | will not change / known when compiling |
 | `auto` | compiler, work out the type |
 | `void` | gives nothing back |
 | `nullptr` / `std::nullopt` | nothing here |
@@ -1717,7 +1878,8 @@ This is a good pattern. The options are written once, and the engine, the games 
 | `explicit` | no silent conversions |
 | `inline` | may be repeated in several files |
 | `= delete` / `= default` | not allowed / the usual version, please |
-| `std::move(x)` | take x, I have finished with it |
+| `std::move(x)` | you may take x, I have finished with it |
+| `T&& x` | a T that may be emptied |
 
 ---
 
@@ -1746,7 +1908,7 @@ Read the **first** error. It names the file and the line.
 | `expected ';'` | a missing `;`, often on the line **before** |
 | `undeclared identifier` | a spelling mistake, or a missing `#include` or `using` |
 | `no matching function` | the wrong number or type of arguments |
-| `call to deleted` | you copied something that cannot be copied |
+| `deleted copy constructor` | you copied something that cannot be copied. Do you need `std::move`, or a `&`? |
 | `undefined symbol` or `undefined reference` | it was declared, but there is no body |
 
 The exact words differ a little from compiler to compiler.

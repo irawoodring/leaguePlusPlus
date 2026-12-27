@@ -67,6 +67,17 @@ protected:
     //
     // "protected" is half way between public and private. Your scene may use
     // this, but code outside may not.
+    //
+    // A unique_ptr is the ONLY owner of the scene. It cannot be copied, because
+    // then there would be two. So it is handed on, like a key: from the caller
+    // to the parameter "scene", and with std::move from there to "next". Later,
+    // the Engine takes it from "next". See BodyHandle in entity.hpp for more
+    // about moving.
+    //
+    // When you call this, you do not need std::move yourself. The result of
+    // make_unique has no name, so C++ moves it for you:
+    //
+    //     changeTo(std::make_unique<TitleScene>("PONG"));
     void changeTo(std::unique_ptr<Scene> scene) { next = std::move(scene); }
 
 private:

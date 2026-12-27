@@ -93,6 +93,8 @@ TEST(world, bodies_live_exactly_as_long_as_entities) {
 
     // Give the entity a body with the default settings.
     e.body = Body{};
+
+    // Hand it over. The body must survive this move, and several more below.
     const EntityId id = world.spawn(std::move(e));
 
     // If moving an entity went wrong, the body would be destroyed too early,

@@ -41,6 +41,7 @@ inline int failures = 0;
 // never need to write a list of all the tests ourselves.
 struct AddTest {
     AddTest(const char* suite, const char* name, std::function<void()> body) {
+        // std::move gives the function to the list, instead of copying it.
         allTests().push_back({suite, name, std::move(body)});
     }
 };

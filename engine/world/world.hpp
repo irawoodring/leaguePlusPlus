@@ -29,6 +29,11 @@ class World {
 public:
     // Adds an entity, and returns its new id, so that you can refer to it
     // later. "Spawn" is the games word for bringing something into the world.
+    //
+    // The entity is passed without a "&", so this function gets one of its own.
+    // An Entity cannot be copied, so you have to hand yours over:
+    // world.spawn(std::move(entity)). Do not use your variable after that. Use
+    // the id, and find().
     EntityId spawn(Entity entity);
 
     // Removes an entity. It is safe to destroy something twice, or something
