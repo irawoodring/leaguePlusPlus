@@ -42,6 +42,9 @@ void Engine::enter(std::unique_ptr<Scene> next) {
     // pointer would crash the game.
     scene = std::move(next);
 
+    // The new scene numbers its entities from 1 again.
+    inspector.clear();
+
     // Tell the camera how large the picture is, so that it can convert between
     // pixels and metres.
     scene->world.camera.screenSize = renderer.screenSize();
@@ -80,6 +83,13 @@ bool Engine::handleEngineKeys() {
         // Whatever was pressed during the pause is old news by now. Without
         // this, the player might jump as soon as the game goes on.
         if (!paused) input.endStep();
+    }
+
+    // During a pause, a click chooses something to inspect. It is not meant for
+    // the game, so we take the game's own "click" away as well.
+    if (paused && input.consume("debug_select")) {
+        input.consume("click");
+        inspector.select(scene->world, scene->world.camera.toWorld(input.mouse()));
     }
 
     // F3 takes one step. If the game was still running, it stops it first.
@@ -155,6 +165,7 @@ void Engine::draw(float alpha) {
     // Say that the game is paused, in the top right corner. Otherwise somebody
     // who pressed F2 by accident would think that it had crashed.
     if (paused) {
+        inspector.draw(*scene, renderer);
         const std::string text = "PAUSED at step " + std::to_string(stepsTaken) + "  F2: go on  F3: one step";
         const float width = Renderer::textWidth(text, 2) + 16;
         renderer.fillScreenRect({renderer.screenSize().x - width, 0, width, 32}, {0, 0, 0, 200});

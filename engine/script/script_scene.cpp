@@ -36,6 +36,9 @@ void ScriptScene::update(Services& services, float dt) {
 }
 void ScriptScene::onContact(Services&, const Contact& contact) { scripts->onContact(contact); }
 
+// The inspector asks for this. Only the scripts know what they remember.
+std::vector<std::string> ScriptScene::describe(EntityId id) { return scripts->describe(id); }
+
 // This runs after the world has been drawn, so the text ends up on top.
 //
 // One line of text for each entry in the HUD. A std::map keeps its entries in

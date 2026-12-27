@@ -79,6 +79,7 @@ add_library(engine STATIC
     engine/systems/physics.cpp
     engine/systems/sprites.cpp
     engine/core/engine.cpp
+    engine/core/inspector.cpp
     engine/script/scripts.cpp
     engine/script/bindings.cpp
     engine/script/prefab.cpp

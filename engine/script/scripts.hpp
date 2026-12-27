@@ -17,6 +17,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "services/services.hpp"
 #include "systems/physics.hpp"
@@ -78,6 +79,12 @@ public:
 
     // Returns the lines of text that scripts have set with hud.set().
     const std::map<std::string, std::string>& hud() const;
+
+    // Returns the values that this entity's script remembers, one on each line,
+    // or nothing if it has no script. Values that belong to the script's own
+    // table are marked "(shared)", because all of its entities use the same
+    // ones.
+    std::vector<std::string> describe(EntityId id) const;
 
 private:
     // The hidden details. unique_ptr deletes them for us.

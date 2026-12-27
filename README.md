@@ -35,6 +35,7 @@ The debug build is slower, but it catches most memory errors and shows the line.
 | R | Restart the level (platformer) |
 | F1 | Show physics shapes |
 | F2 | Pause, or go on |
+| Click, during a pause | Inspect something: its position, its speed, and what its script remembers |
 | F3 | Pause, and move forward by one step (1/60 of a second) |
 | Escape | Quit |
 
@@ -43,7 +44,8 @@ The debug build is slower, but it catches most memory errors and shows the line.
 Then add a typing mistake and save again.
 
 **When something behaves strangely,** press F1 to see the physics shapes, and F3 to
-go through it one step at a time. Keys that you press or hold during a pause count in
+go through it one step at a time. Click something to see what it is made of. For a Lua
+game, that includes the values in `self`. Keys that you press or hold during a pause count in
 the next step, so Space and then F3 shows the very beginning of a jump. A script that
 you save during a pause is loaded once the game goes on.
 

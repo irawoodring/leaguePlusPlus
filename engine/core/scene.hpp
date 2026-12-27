@@ -21,6 +21,8 @@
 
 #pragma once
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "services/services.hpp"
 #include "systems/physics.hpp"
@@ -52,6 +54,15 @@ public:
     // Called after the world has been drawn, for scores and menus. Use the
     // renderer's screen functions.
     virtual void drawOverlay(Renderer&) {}
+
+    // Returns more lines for the inspector to show about this entity. If your
+    // scene keeps facts of its own, such as health, you can add them here:
+    //
+    //     std::vector<std::string> describe(EntityId id) override {
+    //         if (id != player) return {};
+    //         return {"health: " + std::to_string(health)};
+    //     }
+    virtual std::vector<std::string> describe(EntityId) { return {}; }
 
     // Members are destroyed in reverse order, so the entities (which own
     // bodies) go first, and then the physics world those bodies live in.

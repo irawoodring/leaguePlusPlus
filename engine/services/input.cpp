@@ -57,6 +57,7 @@ Input::Input() {
     bind("debug", {"F1"});
     bind("debug_pause", {"F2"});
     bind("debug_step", {"F3"});
+    bind("debug_select", {"Mouse Left"});
     bind("quit", {"Escape"});
 }
 

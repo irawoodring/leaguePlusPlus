@@ -484,3 +484,29 @@ TEST(scripts, can_read_the_mouse) {
     CHECK(game.hud("click") == "yes");
     CHECK(game.scene().getScripts().error().empty());
 }
+
+// The inspector shows what a script remembers. "speed" is in both tables, and
+// then the value in self is the one that counts.
+TEST(scripts, describes_what_a_script_remembers) {
+    TinyGame game("local T = { speed = 7, color = 'red' }\n"
+                  "function T:start()\n"
+                  "  self.speed = 2.5\n"
+                  "  self.alive = true\n"
+                  "  self.list = { 1, 2 }\n"
+                  "end\n"
+                  "return T\n");
+    game.step();
+    const auto thing = game.scene().world.findTag("thing")->id;
+    const std::vector<std::string> expected = {
+        "SCRIPT: thing", "alive = true", "list = { ... }", "speed = 2.500", "color = \"red\" (shared)"};
+    CHECK(game.scene().describe(thing) == expected);
+
+    // A floor has no script, so there is nothing to say.
+    CHECK(game.scene().describe(game.scene().world.findTag("floor")->id).empty());
+
+    // A script with a mistake in it stops, and we want to see that.
+    game.rewriteScript("local T = {}\nfunction T:update(dt) error('oops') end\nreturn T\n");
+    game.scene().getScripts().reloadChangedFiles();
+    game.step();
+    CHECK(game.scene().describe(thing).at(0) == "SCRIPT: thing (stopped)");
+}

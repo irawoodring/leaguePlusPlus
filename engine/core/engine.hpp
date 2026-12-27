@@ -13,6 +13,7 @@
 
 // This list is a summary of the whole engine: these are the parts that it is
 // built from.
+#include "core/inspector.hpp"
 #include "core/scene.hpp"
 #include "platform/window.hpp"
 #include "services/assets.hpp"
@@ -70,16 +71,20 @@ public:
     // PAUSING
     // F2 stops the game, and starts it again. F3 moves a stopped game forward
     // by exactly one step. Use them together with F1 to see what really happens
-    // when two things collide. This is for finding mistakes, so it works in
-    // every game, and the scene knows nothing about it.
+    // when two things collide. During a pause, you can also click something,
+    // and the Inspector shows what it is made of.
+    //
+    // This is for finding mistakes, so it works in every game, and the scene
+    // does not have to do anything for it.
     void step();
 
     // Draws one picture. "alpha" is explained at blend(), in sprites.cpp.
     void draw(float alpha);
 
-    // Return the scene and the input, so that the tests can look inside.
+    // Return parts of the engine, so that the tests can look inside.
     Scene& currentScene() { return *scene; }
     Input& getInput() { return input; }
+    const Inspector& getInspector() const { return inspector; }
 
 private:
     // Switches to another scene, and destroys the old one.
@@ -117,6 +122,9 @@ private:
     // Whether F2 has stopped the game, and how many steps it has taken so far.
     bool paused = false;
     int stepsTaken = 0;
+
+    // Shows the entity that was clicked during a pause.
+    Inspector inspector;
 };
 
 // Creates the engine, runs the game, and reports any start-up failure. Call it

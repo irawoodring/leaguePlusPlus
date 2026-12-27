@@ -15,8 +15,9 @@
 #include "script/scripts.hpp"
 
 // Headers from C++ itself come first, and then our own.
+#include <cmath>
+#include <cstdio>
 #include <stdexcept>
-#include <vector>
 
 #include "platform/log.hpp"
 #include "script/script_state.hpp"
@@ -422,6 +423,69 @@ void Scripts::onContact(const Contact& c) {
     // The normal points from a to b. So a gets it the other way round.
     tell(c.a, c.b, -c.normal);
     tell(c.b, c.a, c.normal);
+}
+
+// Returns a Lua value as short text, as you would write it in a script.
+static std::string valueText(const sol::object& value) {
+    // Lua values carry their type with them, so we can ask for it.
+    switch (value.get_type()) {
+        case sol::type::boolean: return value.as<bool>() ? "true" : "false";
+        case sol::type::number: {
+            // Whole numbers look best without a point: 3, and not 3.000.
+            const double n = value.as<double>();
+            char text[64];
+            std::snprintf(text, sizeof(text), n == std::floor(n) ? "%.0f" : "%.3f", n);
+
+            // A number can have 300 digits, and then snprintf cuts it off.
+            return text;
+        }
+        case sol::type::string: return "\"" + value.as<std::string>() + "\"";
+
+        // It could be huge, or even contain itself. So do not look inside.
+        case sol::type::table: return "{ ... }";
+
+        // There are a few more types, which are rare.
+        default: return "?";
+    }
+}
+
+// Returns "name = value" for everything in the table, in alphabetical order.
+//
+// Lua keeps its tables in no special order. If we showed them like that, the
+// lines could change places. A std::map is always sorted by its keys.
+static std::map<std::string, std::string> describeValues(const sol::table& table, const std::string& note) {
+    std::map<std::string, std::string> values;
+    for (const auto& [key, value] : table) {
+        // Functions do not change, so they tell us nothing here. And the names
+        // of values are nearly always text.
+        if (!key.is<std::string>() || value.get_type() == sol::type::function) continue;
+
+        const std::string name = key.as<std::string>();
+        values[name] = name + " = " + valueText(value) + note;
+    }
+    return values;
+}
+
+std::vector<std::string> Scripts::describe(EntityId id) const {
+    const auto found = state->instances.find(id);
+    if (found == state->instances.end()) return {};
+    const ScriptInstance& instance = found->second;
+
+    // A script that has stopped is a common reason why nothing moves.
+    std::vector<std::string> lines;
+    lines.push_back("SCRIPT: " + instance.className + (instance.broken ? " (stopped)" : ""));
+
+    // First what is in "self", and then what is shared. That is the order in
+    // which Lua looks as well. So if a name is in both, the one in "self" wins.
+    const auto own = describeValues(instance.self, "");
+    const auto shared = describeValues(state->classes.at(instance.className).methods, " (shared)");
+
+    // The id is already at the top of the inspector.
+    for (const auto& [name, line] : own)
+        if (name != "id") lines.push_back(line);
+    for (const auto& [name, line] : shared)
+        if (!own.contains(name)) lines.push_back(line);
+    return lines;
 }
 
 // Every file remembers when it was last saved. If that is different from what

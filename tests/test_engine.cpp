@@ -12,6 +12,7 @@ using eng::Camera;
 using eng::Config;
 using eng::Engine;
 using eng::Entity;
+using eng::EntityId;
 using eng::Scene;
 using eng::Services;
 using eng::Sprite;
@@ -260,4 +261,82 @@ TEST(engine, the_mouse_points_at_a_place_in_the_world) {
     const Vec2 target = camera.toWorld(engine.getInput().mouse());
     CHECK_NEAR(target.x, camera.center.x, 0.001f);
     CHECK_NEAR(target.y, camera.center.y, 0.001f);
+}
+
+// Two boxes in the same place, one in front of the other, and one that is
+// turned. Click them, and see which one is chosen.
+TEST(engine, a_click_during_a_pause_inspects_an_entity) {
+    struct Boxes : Scene {
+        EntityId back = 0, front = 0, turned = 0;
+        int clicks = 0;
+        void start(Services&) override {
+            // The one in front is spawned first, so only its layer puts it on
+            // top.
+            front = spawnBox("front", {0, 0}, {1, 1}, 5, 0);
+            back = spawnBox("back", {0, 0}, {2, 2}, 0, 0);
+
+            // A long plank, standing on its end. 1.5708 is a quarter turn.
+            turned = spawnBox("turned", {2, 0}, {2, 0.4f}, 0, 1.5708f);
+        }
+        EntityId spawnBox(const std::string& tag, Vec2 position, Vec2 size, int layer, float rotation) {
+            Entity e;
+            e.tag = tag;
+            e.transform = {position, rotation};
+            e.sprite = Sprite{};
+            e.sprite->size = size;
+            e.sprite->layer = layer;
+            return world.spawn(std::move(e));
+        }
+        void update(Services& services, float) override {
+            if (services.input.pressed("click")) ++clicks;
+        }
+        std::vector<std::string> describe(EntityId id) override {
+            if (id == front) return {"health: 3"};
+            return {};
+        }
+    };
+    Engine engine(headless());
+    engine.start(std::make_unique<Boxes>());
+    auto& scene = static_cast<Boxes&>(engine.currentScene());
+
+    // Clicks a place in the world, as a real mouse button would. That sets off
+    // two actions: one for the game, and one for the inspector.
+    const auto click = [&](Vec2 place) {
+        engine.getInput().simulateMouse(scene.world.camera.toScreen(place));
+        for (const char* action : {"click", "debug_select"}) engine.getInput().simulate(action, true);
+        engine.step();
+        for (const char* action : {"click", "debug_select"}) engine.getInput().simulate(action, false);
+        return engine.getInspector().selection();
+    };
+
+    // While the game is running, a click belongs to the game.
+    CHECK(click({0, 0}) == 0);
+    CHECK(scene.clicks == 1);
+
+    // During a pause, it belongs to the inspector.
+    engine.getInput().simulate("debug_pause", true);
+    engine.step();
+    CHECK(click({0, 0}) == scene.front);
+    CHECK(click({0.8f, 0}) == scene.back);
+
+    // This is inside the plank only because the plank is turned.
+    CHECK(click({2, 0.9f}) == scene.turned);
+    CHECK(click({2.9f, 0}) == 0);
+
+    // The scene can add its own lines, at the end.
+    click({0, 0});
+    const auto lines = engine.getInspector().describe(scene);
+    CHECK(lines.at(1) == "tag: \"front\"");
+    CHECK(lines.back() == "health: 3");
+    engine.draw(1);
+
+    // Destroy it while it is chosen. The inspector must survive that.
+    scene.world.destroy(scene.front);
+    CHECK(engine.getInspector().describe(scene).size() == 1);
+    engine.draw(1);
+
+    // The clicks during the pause must never reach the game.
+    engine.getInput().simulate("debug_step", true);
+    engine.step();
+    CHECK(scene.clicks == 1);
 }

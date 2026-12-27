@@ -37,6 +37,7 @@ public:
     void update(Services& services, float dt) override;
     void onContact(Services& services, const Contact& contact) override;
     void drawOverlay(Renderer& renderer) override;
+    std::vector<std::string> describe(EntityId id) override;
 
     // Returns the scripts, for the tests. Only call this after start().
     Scripts& getScripts() { return *scripts; }

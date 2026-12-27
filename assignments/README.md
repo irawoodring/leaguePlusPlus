@@ -47,6 +47,8 @@ ctest --preset debug
 - **Do one task at a time.** Build and test after each of them.
 - **Commit to Git whenever something works.** Then you can always go back.
 - **Play the game.** Tests cannot tell you whether it is fun.
+- **Look inside.** Press F2 to pause a game, and click something. You see its speed, what
+  it is standing on, and what its script remembers. F3 moves on by one step.
 - **Write comments** in the same style as the rest of the project. The
   [README](../README.md#how-the-comments-are-written) describes it.
 - **Do not change the tests.** Your work is marked with the original ones.
