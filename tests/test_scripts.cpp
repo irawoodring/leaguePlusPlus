@@ -27,6 +27,7 @@ using eng::Config;
 using eng::Engine;
 using eng::Entity;
 using eng::ScriptScene;
+using eng::Vec2;
 
 // A short nickname for the file system library.
 namespace fs = std::filesystem;
@@ -618,4 +619,40 @@ TEST(scripts, the_lua_starter_can_be_played) {
     for (int i = 0; i < 180; ++i) engine.step();
     CHECK_NEAR(scene.world.findTag("player")->transform.position.x, 18.6f, 0.1f);
     CHECK(scene.getScripts().error().empty());
+}
+
+// The side walls are stacks of separate tiles, and a player with sharp corners
+// gets caught on the joins. So push against each wall while sliding along it.
+TEST(scripts, the_lua_starter_slides_along_every_wall) {
+    // One line of the table: which wall to push against, which way to slide,
+    // and where that must end. The room's corners are at 1.4 and 18.6 across,
+    // and at 1.4 and 9.6 up.
+    struct Slide {
+        std::string push, along;
+        Vec2 end;
+    };
+    for (const Slide& slide : std::vector<Slide>{{"left", "up", {1.4f, 9.6f}},
+                                                 {"left", "down", {1.4f, 1.4f}},
+                                                 {"right", "up", {18.6f, 9.6f}},
+                                                 {"right", "down", {18.6f, 1.4f}},
+                                                 {"up", "right", {18.6f, 9.6f}},
+                                                 {"up", "left", {1.4f, 9.6f}},
+                                                 {"down", "right", {18.6f, 1.4f}},
+                                                 {"down", "left", {1.4f, 1.4f}}}) {
+        Config config;
+        config.headless = true;
+        Engine engine(config);
+        engine.start(std::make_unique<ScriptScene>(STARTER_LUA_FOLDER, "level1"));
+        auto& scene = static_cast<ScriptScene&>(engine.currentScene());
+
+        // Four seconds are enough to reach any wall, and to cross the room.
+        engine.getInput().simulate(slide.push, true);
+        for (int i = 0; i < 240; ++i) engine.step();
+        engine.getInput().simulate(slide.along, true);
+        for (int i = 0; i < 240; ++i) engine.step();
+
+        const Vec2 position = scene.world.findTag("player")->transform.position;
+        CHECK_NEAR(position.x, slide.end.x, 0.1f);
+        CHECK_NEAR(position.y, slide.end.y, 0.1f);
+    }
 }

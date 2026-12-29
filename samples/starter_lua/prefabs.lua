@@ -16,9 +16,19 @@ return {
 
     -- We look at this world from above, so nothing falls: gravity is 0. For a
     -- game that is seen from the side, leave that part out.
+    --
+    -- The player looks square, but its body is round. "merge" only joins tiles
+    -- that are side by side, so the walls on the left and right are stacks of
+    -- separate boxes. Sharp corners would get caught where those boxes meet.
+    -- Press F1 to see the shapes. To feel the problem, change "circle" to
+    -- "box", start the game again, and push against a side wall while you move
+    -- up.
     player = {
         tag = "player", script = "player",
         sprite = { tint = { 110, 200, 255 }, size = { 0.8, 0.8 }, layer = 1 },
-        body = { type = "dynamic", size = { 0.8, 0.8 }, gravity = 0, friction = 0, fixed_rotation = true },
+        body = {
+            type = "dynamic", shape = "circle", size = { 0.8, 0.8 },
+            gravity = 0, friction = 0, fixed_rotation = true,
+        },
     },
 }
