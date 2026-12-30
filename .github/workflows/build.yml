@@ -1,7 +1,8 @@
 # L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
 # File: .github/workflows/build.yml
 #
-# Builds the engine and runs the tests on Linux, Windows and macOS.
+# Builds the engine and runs the tests on Linux, Windows and macOS, and checks
+# the style of the code.
 #
 # WHAT IS THIS?
 # GitHub reads this file. After a change is pushed, it borrows three fresh
@@ -93,3 +94,32 @@ jobs:
 
       - name: Test
         run: ctest --preset debug
+
+  # Checks that the code follows Google's style guide. The README explains the
+  # rules, and how to run the same check on your own computer.
+  style:
+    name: Code style
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build pkg-config
+
+      # We only need the headers of SDL here, and never open a window. So SDL
+      # may be built without any of the packages for windows and sound.
+      - name: Configure
+        run: cmake --preset debug -DSDL_UNIX_CONSOLE_BUILD=ON
+
+      - name: Install the style checkers
+        run: |
+          python3 -m venv build/style
+          ./build/style/bin/pip install -r tools/style_requirements.txt
+
+      - name: Check the style
+        run: ./build/style/bin/python tools/check_style.py

@@ -38,7 +38,7 @@ scores, the new ball is **white** again.
 <details>
 <summary>Hint 1</summary>
 
-The colour of a block is in `sprite->tint`. Look at `makeBlock()`.
+The colour of a block is in `sprite->tint`. Look at `MakeBlock()`.
 </details>
 
 <details>
@@ -60,21 +60,21 @@ stop exactly at the wall.
 <details>
 <summary>Hint 1</summary>
 
-The height of a paddle is `sprite->size.y`. `playerScored` tells you who won the
+The height of a paddle is `sprite->size.y`. `player_scored` tells you who won the
 point, and so also who lost it.
 </details>
 
 <details>
 <summary>Hint 2</summary>
 
-Look at the number 1 in `movePaddle()`. Where does it come from? A number like that,
+Look at the number 1 in `MovePaddle()`. Where does it come from? A number like that,
 without a name or an explanation, is called a **magic number**. It was right, but
 only for as long as nobody changed the paddles.
 </details>
 
 ## Rules
 
-- `start()` must still spawn the player, the computer and the ball **last, and in that
+- `Start()` must still spawn the player, the computer and the ball **last, and in that
   order**. The tests find them that way. If you add something new, spawn it earlier.
 - Give a name to each new number, like the ones at the top of the file.
 - If your change makes a comment wrong, change the comment too.
@@ -83,17 +83,17 @@ only for as long as nobody changed the paddles.
 
 Answer in your own words, in one or two sentences each.
 
-1. In `movePaddle()`, the parameter is `Entity& paddle`. What would happen in the game
+1. In `MovePaddle()`, the parameter is `Entity& paddle`. What would happen in the game
    if somebody wrote `float y` instead of `float& y` on the first line?
 2. Why does a new game start with normal paddles, although you never wrote any code to
    make them shorter again?
-3. `hitPaddle()` checks whether the ball is `approaching`. What could go wrong without
+3. `HitPaddle()` checks whether the ball is `approaching`. What could go wrong without
    that?
 
 ## Going further
 
 These have no tests.
 
-- Let a second player control the right paddle. You will need `input.bind()`.
+- Let a second player control the right paddle. You will need `input.Bind()`.
 - Let the ball leave a trail of small squares that fade away.
 - Add a second ball after the tenth hit.

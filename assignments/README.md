@@ -25,8 +25,8 @@ tests fail. That is normal: they describe what you still have to do. A failure
 looks like this:
 
 ```text
-test_assignment1.cc:115: failed: std::max(lostByPlayer, lostByComputer) == 3
-FAIL  assignment1.the_first_to_three_points_wins
+test_assignment1.cc:144: failed: std::max(lost_by_player, lost_by_computer) == 3
+FAIL  Assignment1.TheFirstToThreePointsWins
 ```
 
 The first line tells you where to look. The tests are short, and full of comments,
@@ -49,8 +49,8 @@ ctest --preset debug
 - **Play the game.** Tests cannot tell you whether it is fun.
 - **Look inside.** Press F2 to pause a game, and click something. You see its speed, what
   it is standing on, and what its script remembers. F3 moves on by one step.
-- **Write comments** in the same style as the rest of the project. The
-  [README](../README.md#how-the-comments-are-written) describes it.
+- **Write code and comments** in the same style as the rest of the project. The
+  [README](../README.md#how-the-code-is-written) describes it.
 - **Do not change the tests.** Your work is marked with the original ones.
 
 ## Notes for teachers

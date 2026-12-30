@@ -64,7 +64,7 @@ You do not need to understand everything at once. Each step builds on the last.
 3. `engine/platform/`: `log`, then `window` (constructors, destructors and
    ownership), then `clock`.
 4. `samples/pong/pong.cc`: a complete game. Skip what you do not know yet.
-5. `engine/core/engine.cc`: `Engine::run()` and `Engine::step()`, the main loop.
+5. `engine/core/engine.cc`: `Engine::Run()` and `Engine::Step()`, the main loop.
 6. `engine/services/`: drawing, input, sound and files.
 7. `engine/world/`: entities and components.
 8. `engine/systems/`: physics and sprites.
@@ -112,7 +112,7 @@ Each folder uses only the folders below it.
 | `engine/platform/` | Window, clock, log | 2, 4 |
 | `engine/math/` | Vectors and shapes | 2-3 |
 
-One pass of the loop, from `Engine::step()`:
+One pass of the loop, from `Engine::Step()`:
 
 1. The scene updates. For a Lua game, this calls every script's `update`.
 2. Box2D moves the bodies, and the results are copied into each `Transform`.
@@ -133,21 +133,61 @@ One pass of the loop, from `Engine::step()`:
 - **Exceptions are for two things only:** failing to start, and reporting mistakes
   in scripts. They are not used for normal game logic.
 
-## How the comments are written
+## How the code is written
 
-The comments follow the
-[Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html#Comments).
-Please do the same in code that you add:
+All of the C++ follows the
+[Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html).
+Please do the same in code that you add. These are the rules you will need most:
 
-- Every file starts with the engine's name, the file's own name, and what it is for.
+| What | How | Example |
+|---|---|---|
+| Files | `.cc` and `.h` | `world.cc`, `world.h` |
+| Types and functions | Capital letters, no `_` | `BodyHandle`, `DrawText()` |
+| Functions that only return or set a member | Like a variable | `world()`, `set_camera()` |
+| Variables | Small letters, with `_` | `jump_speed` |
+| Private members | The same, with `_` at the end | `next_id_` |
+| Constants, and the values of an `enum` | `k`, and then capital letters | `kPaddleSpeed` |
+| Macros | The project's name first | `LEAGUE_CHECK` |
+
+- Lines are indented by 2 spaces, and stop at 80 columns.
+- The body of every `if` and every loop has braces, even if it is a single line.
+  Without them, a second line that you add later is not part of the `if`.
+- Every header has an include guard, named after its path.
+- A path in an `#include` starts from the project's folder.
+
+There are **two deliberate differences**:
+
+- **Exceptions.** Google does not use them, mostly because of its large amount of
+  older code. We do, for the [two things above](#rules-the-engine-follows), because
+  C++ itself and sol2 use them, and because students will meet them everywhere.
+- **More comments.** Google says not to explain what the code plainly does, or how
+  C++ works. We do both, because our readers are still learning.
+
+Many other projects use other rules, such as `.cpp` and `.hpp` files. None of them
+is the only right one. What matters is that a project keeps to its own.
+
+Three programs check the style, and GitHub runs them after every push. To run them
+yourself, you need Python:
+
+```bash
+python3 -m venv build/style
+./build/style/bin/pip install -r tools/style_requirements.txt
+./build/style/bin/python tools/check_style.py
+```
+
+On Windows, write `python` instead of `python3`, and `build\style\Scripts` instead
+of `build/style/bin`. Add `--fix` to the last command to let `clang-format` repair the
+spaces and the line breaks for you.
+
+### Comments
+
+- Every C++ file starts with the copyright and the license, in two lines.
+- Every file then has the engine's name, the file's own name, and what it is for.
 - Every class says what it is for, and how to use it.
 - Every function in a header says what it does, starting with a verb: "Returns the
   size", "Opens a window". A few very similar functions may share one comment.
 - Comments beside the code in a `.cc` file explain how it works, and why.
 - Comments are full sentences, and lines of comments stop at 80 columns.
-
-There is one deliberate difference. Google says not to explain what the code
-plainly does, or how C++ works. We do both, because our readers are still learning.
 
 ## Lua reference
 

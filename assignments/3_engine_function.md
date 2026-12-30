@@ -13,7 +13,7 @@ You will write it, in the engine itself.
 
 ## Before you begin
 
-Read these, and look for `findTag` in each of them. It has already made the journey that
+Read these, and look for `FindTag` in each of them. It has already made the journey that
 your function is about to make.
 
 1. `engine/world/world.h`: the class. Read the part called "WHY WAIT?" twice.
@@ -48,14 +48,14 @@ Write the declaration in `world.h`, with a comment above it, and the code in
 <details>
 <summary>Hint 2</summary>
 
-`findTag()` is almost what you need, but it stops at the first one it finds. In a
+`FindTag()` is almost what you need, but it stops at the first one it finds. In a
 `const` function, you may only look at the lists. So a pointer to one is a
 `const std::vector<Entity>*`, and an entity in it is a `const Entity&`.
 </details>
 
 ## Task 2: offer it to Lua
 
-Add `world.count` to `bindWorld()` in `bindings.cc`. This is a single line, or two with
+Add `world.count` to `BindWorld()` in `bindings.cc`. This is a single line, or two with
 a good comment.
 
 The brackets can look strange at first: `[&s](const std::string& tag)`. The slide "Lambdas:

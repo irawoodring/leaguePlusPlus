@@ -59,8 +59,8 @@ You do not need to remember everything. The last part is a cheat sheet.
 #include <iostream>
 
 int main() {
-    std::cout << "Hello!\n";   // Print some text.
-    return 0;                  // 0 means "all went well".
+  std::cout << "Hello!\n";   // Print some text.
+  return 0;                  // 0 means "all went well".
 }
 ```
 
@@ -134,7 +134,7 @@ const Vec2 half = e.body->size * 0.5f;
 
 ```cpp
 // samples/pong/pong.cc
-constexpr float paddleSpeed = 9;
+constexpr float kPaddleSpeed = 9;
 ```
 
 ---
@@ -159,20 +159,24 @@ constexpr float paddleSpeed = 9;
 ```cpp
 int lives = 0;
 if (lives > 0) {
-    std::cout << "Keep going!";
+  std::cout << "Keep going!";
 } else {
-    std::cout << "Game over";
+  std::cout << "Game over";
 }
 ```
 
-With only one instruction, the `{ }` may be left out:
+You may ask a question just to leave early:
 
 ```cpp
 // engine/systems/sprites.cc
-if (sprite.playing == name) return;
+if (sprite.playing == name) {
+  return;
+}
 ```
 
 "If it is already playing, stop here." You will see this **early return** everywhere.
+
+With only one instruction, C++ lets you leave out the `{ }`. **Do not.** If you add a second line later, it would run every time, whatever the answer.
 
 ---
 
@@ -180,12 +184,12 @@ if (sprite.playing == name) return;
 
 ```cpp
 // samples/pong/pong.cc
-const float direction = velocity.x > 0 ? -1.0f : 1.0f;
+const float direction = velocity_.x > 0 ? -1.0f : 1.0f;
 ```
 
 Read it as a question:
 
-- Is `velocity.x > 0`?
+- Is `velocity_.x > 0`?
 - **?** If yes, the value is `-1.0f`
 - **:** If no, the value is `1.0f`
 
@@ -198,11 +202,11 @@ So a ball that was going right now goes left, and the other way round.
 ```cpp
 int count = 3;
 while (count > 0) {       // Repeat as long as this is true.
-    --count;
+  --count;
 }
 
 for (int i = 0; i < 3; ++i) {
-    std::cout << i;       // Prints 012
+  std::cout << i;       // Prints 012
 }
 ```
 
@@ -219,7 +223,9 @@ Counting starts at **0** in C++.
 ```cpp
 // engine/systems/sprites.cc
 for (const Entity& e : world.entities()) {
-    if (!e.body) continue;
+  if (!e.body) {
+    continue;
+  }
 ```
 
 - `continue` skips to the next turn of the loop.
@@ -235,9 +241,12 @@ Here: "if this entity has no body, go on to the next one".
 ```cpp
 // engine/systems/physics.cc
 switch (type) {
-    case BodyType::Static: return b2_staticBody;
-    case BodyType::Kinematic: return b2_kinematicBody;
-    case BodyType::Dynamic: return b2_dynamicBody;
+  case BodyType::kStatic:
+    return b2_staticBody;
+  case BodyType::kKinematic:
+    return b2_kinematicBody;
+  case BodyType::kDynamic:
+    return b2_dynamicBody;
 }
 ```
 
@@ -250,11 +259,11 @@ If a case does not end with `return` or `break`, the program carries on **into t
 # Functions
 
 ```cpp
-float half(float x) {
-    return x / 2;
+float Half(float x) {
+  return x / 2;
 }
 
-float width = half(10);    // width is 5
+float width = Half(10);    // width is 5
 ```
 
 ```text
@@ -274,19 +283,19 @@ float     half     (float x)
 
 ```cpp
 // engine/services/audio.h
-void play(const Sound& sound, float volume = 1);
+void Play(const Sound& sound, float volume = 1);
 ```
 
 **Overloading.** Two functions may share a name if they take different types. The compiler picks the one that fits:
 
 ```cpp
 // engine/systems/physics.cc
-static b2Vec2 toB2(Vec2 v) { return {v.x, v.y}; }
+static b2Vec2 ToB2(Vec2 v) { return {v.x, v.y}; }
 ```
 
 ```cpp
 // engine/systems/physics.cc
-static b2BodyType toB2(BodyType type) {
+static b2BodyType ToB2(BodyType type) {
 ```
 
 ---
@@ -295,17 +304,17 @@ static b2BodyType toB2(BodyType type) {
 
 ```cpp
 // engine/services/input.cc
-float Input::axis(const std::string& name) const {
-    const bool horizontal = name == "horizontal";
-    const float positive = down(horizontal ? "right" : "up") ? 1.0f : 0.0f;
-    const float negative = down(horizontal ? "left" : "down") ? 1.0f : 0.0f;
-    return positive - negative;
+float Input::Axis(const std::string& name) const {
+  const bool horizontal = name == "horizontal";
+  const float positive = Down(horizontal ? "right" : "up") ? 1.0f : 0.0f;
+  const float negative = Down(horizontal ? "left" : "down") ? 1.0f : 0.0f;
+  return positive - negative;
 }
 ```
 
-`down("right")` is true while the player holds that control.
+`Down("right")` is true while the player holds that control.
 
-1. What does `axis("horizontal")` return if only "right" is held?
+1. What does `Axis("horizontal")` return if only "right" is held?
 2. And if both "left" and "right" are held?
 
 ---
@@ -336,8 +345,8 @@ Do the `==` first. Its answer, true or false, is then stored in `horizontal`.
 
 ```cpp
 struct Point {
-    float x = 0;
-    float y = 0;
+  float x = 0;
+  float y = 0;
 };
 
 Point p{3, 2};       // x is 3, and y is 2.
@@ -375,7 +384,7 @@ That function had a strange name: `operator+`. It tells C++ what `+` means for a
 
 ```cpp
 // samples/pong/pong.cc
-b.transform.position += velocity * dt;
+b.transform.position += velocity_ * dt;
 ```
 
 Without it, we would have to write the x and y parts out, every time.
@@ -395,7 +404,9 @@ auto size = word.size();     // 5
 
 ```cpp
 // engine/core/engine.cc
-if (input.pressed("quit")) input.requestQuit();
+if (input_.Pressed("quit")) {
+  input_.RequestQuit();
+}
 ```
 
 "**input**, was *quit* pressed? Then, **input**, request to quit."
@@ -406,14 +417,14 @@ if (input.pressed("quit")) input.requestQuit();
 
 ```cpp
 // engine/world/entity.h
-enum class BodyType { Static, Kinematic, Dynamic };
+enum class BodyType { kStatic, kKinematic, kDynamic };
 ```
 
 A `BodyType` can only be one of these three. We use it with `::`
 
 ```cpp
 // engine/world/entity.h
-BodyType type = BodyType::Dynamic;
+BodyType type = BodyType::kDynamic;
 ```
 
 This is much clearer than a mysterious number such as 2.
@@ -427,13 +438,13 @@ A **namespace** is like a surname. It keeps names apart.
 | Code | Read it as |
 |---|---|
 | `std::string` | the `string` in the standard library |
-| `eng::Vec2` | the `Vec2` in our engine |
-| `BodyType::Static` | the `Static` in `BodyType` |
-| `Engine::step` | the `step` that belongs to `Engine` |
+| `league::Vec2` | the `Vec2` in our engine |
+| `BodyType::kStatic` | the `kStatic` in `BodyType` |
+| `Engine::Step` | the `Step` that belongs to `Engine` |
 
 ```cpp
 // samples/pong/pong.cc
-using eng::Vec2;
+using league::Vec2;
 ```
 
 After this line, we may write `Vec2` without the surname.
@@ -474,7 +485,7 @@ b = 99;       // Now a is 99 too!
 ```cpp
 // samples/pong/pong.cc
 float& y = paddle.transform.position.y;
-y = std::clamp(y + amount, -halfHeight + 1, halfHeight - 1);
+y = std::clamp(y + amount, -kHalfHeight + 1, kHalfHeight - 1);
 ```
 
 Changing `y` really moves the paddle. Without the `&`, only a copy would change.
@@ -485,7 +496,7 @@ Changing `y` really moves the paddle. Without the `&`, only a copy would change.
 
 ```cpp
 // engine/world/world.h
-Entity* findTag(const std::string& tag);
+Entity* FindTag(const std::string& tag);
 ```
 
 - `&` : do not copy the text, just lend it to me.
@@ -520,14 +531,16 @@ A pointer is like a note that says where something is kept. Unlike a reference:
 
 ```cpp
 // engine/world/world.cc
-if (Entity* entity = find(id)) entity->alive = false;
+if (Entity* entity = Find(id)) {
+  entity->alive = false;
+}
 ```
 
 `entity->alive` is short for `(*entity).alive`: go to the entity, and take its `alive`.
 
 This line does three things:
 
-1. `find(id)` returns a pointer, or `nullptr` if there is no such entity.
+1. `Find(id)` returns a pointer, or `nullptr` if there is no such entity.
 2. The `if` checks it. A null pointer counts as false.
 3. Only then do we follow it. Following a null pointer usually crashes the program.
 
@@ -553,13 +566,15 @@ If you get lost, first ask: is there a **type** in front of it?
 
 ```cpp
 // engine/world/world.cc
-Entity* World::find(EntityId id) {
-    if (Entity* entity = findIn(active, id)) return entity;
-    return findIn(pending, id);
+Entity* World::Find(EntityId id) {
+  if (Entity* entity = FindIn(active_, id)) {
+    return entity;
+  }
+  return FindIn(pending_, id);
 }
 ```
 
-`active` and `pending` are two lists of entities.
+`active_` and `pending_` are two lists of entities.
 
 1. What does this function give back?
 2. When is the second line used?
@@ -570,14 +585,16 @@ Entity* World::find(EntityId id) {
 # Answer (2)
 
 1. A **pointer** to an entity.
-2. Only if the entity was **not** in `active`. Then it looks in `pending`.
-3. **`nullptr`**, because `findIn(pending, id)` also returns that if it finds nothing.
+2. Only if the entity was **not** in `active_`. Then it looks in `pending_`.
+3. **`nullptr`**, because `FindIn(pending_, id)` also returns that if it finds nothing.
 
-So everyone who calls `find()` must check the result first, and they do:
+So everyone who calls `Find()` must check the result first, and they do:
 
 ```cpp
 // engine/script/bindings.cc
-if (Entity* e = s.world.find(id)) return *e;
+if (Entity* e = s.world.Find(id)) {
+  return *e;
+}
 ```
 
 ---
@@ -597,7 +614,7 @@ if (Entity* e = s.world.find(id)) return *e;
 
 ```cpp
 // engine/platform/log.h
-void logError(const std::string& message);
+void LogError(const std::string& message);
 ```
 
 A **declaration** ends with `;`. It promises that the function exists.
@@ -616,7 +633,7 @@ A **definition** has a body in `{ }`. It keeps that promise.
 #include <iostream>
 ```
 
-- `" "` one of our own files. The path starts from the `engine` folder.
+- `" "` one of our own files. The path starts from the project's folder.
 - `< >` a file from C++ itself, or from a library.
 
 The compiler pastes the text of that file in this place. An **include guard** makes sure that a header is pasted only once:
@@ -637,18 +654,15 @@ The compiler pastes the text of that file in this place. An **include guard** ma
 Sometimes a header only says that a type **exists**:
 
 ```cpp
-// engine/services/assets.h
-class Audio;
-class Renderer;
-class Texture;
-struct Sound;
+// engine/script/scripts.h
+struct ScriptState;
 ```
 
 That is enough for a reference or a pointer. The details are in another file.
 
 **In your own code, avoid them where you can, and use `#include`.** That is also the advice of the Google style guide.
 
-The engine does use a few in its headers. They make building faster, and keep its parts separate: a game that includes `assets.h` does not get all of `audio.h` too.
+The engine has only this one. The full `ScriptState` needs the library for Lua, which is slow to compile. This way, only the files in `engine/script` have to wait for it.
 
 ---
 
@@ -662,10 +676,10 @@ The engine does use a few in its headers. They make building faster, and keep it
 
 ```cpp
 // engine/services/renderer.h
-static float textWidth(const std::string& text, float scale);
+static float TextWidth(const std::string& text, float scale);
 ```
 
-This one is inside a class, so you can call it without having a `Renderer`: `Renderer::textWidth("Hi", 2)`
+This one is inside a class, so you can call it without having a `Renderer`: `Renderer::TextWidth("Hi", 2)`
 
 ---
 
@@ -679,16 +693,16 @@ This one is inside a class, so you can call it without having a `Renderer`: `Ren
 
 ```cpp
 class Counter {
-public:                      // Anyone may use these.
-    void add() { ++count; }
-    int value() const { return count; }
+ public:                      // Anyone may use these.
+  void Add() { ++count_; }
+  int count() const { return count_; }
 
-private:                     // Only the class itself may use these.
-    int count = 0;
+ private:                     // Only the class itself may use these.
+  int count_ = 0;
 };
 ```
 
-Nobody outside can set `count` to nonsense. They can only call `add()`.
+Nobody outside can set `count_` to nonsense. They can only call `Add()`. The `_` at the end marks a private member.
 
 A `struct` is the same thing, except that everything is public unless we say otherwise. We use `struct` for plain data.
 
@@ -698,7 +712,7 @@ A `struct` is the same thing, except that everything is public unless we say oth
 
 ```cpp
 // engine/services/input.h
-bool down(const std::string& action) const;
+bool Down(const std::string& action) const;
 ```
 
 There are two promises in this line:
@@ -716,13 +730,13 @@ A **constructor** has the same name as the class. It runs when an object is made
 
 ```cpp
 // engine/services/assets.cc
-Assets::Assets(Renderer& r, Audio& a, std::filesystem::path f)
-    : renderer(r), audio(a), folder(std::move(f)) {}
+Assets::Assets(Renderer& r, Audio& a, std::string f)
+    : renderer_(r), audio_(a), folder_(std::move(f)) {}
 ```
 
-- After the `:` comes a list that gives each member its first value: `renderer` gets `r`, `audio` gets `a`, and so on.
+- After the `:` comes a list that gives each member its first value: `renderer_` gets `r`, `audio_` gets `a`, and so on.
 - The body `{}` is empty, because there is nothing left to do.
-- You can read `folder(std::move(f))` as `folder(f)` for now. Part 6 explains `std::move`.
+- You can read `folder_(std::move(f))` as `folder_(f)` for now. Part 6 explains `std::move`.
 
 `explicit` in front of a constructor means "only when I ask for it". It stops C++ from converting things silently.
 
@@ -735,8 +749,8 @@ A **destructor** has a `~` in its name. It runs automatically when the object go
 ```cpp
 // engine/platform/window.cc
 Window::~Window() {
-    SDL_DestroyWindow(window);
-    SDL_Quit();
+  SDL_DestroyWindow(window_);
+  SDL_Quit();
 }
 ```
 
@@ -744,29 +758,29 @@ You never call it yourself. When does an object go away?
 
 ```cpp
 {
-    Clock clock;   // Made here.
+  Clock clock;   // Made here.
 }                  // Gone here, at the closing bracket.
 ```
 
 ---
 
-# `Engine::step` or `engine.step()`?
+# `Engine::Step` or `engine_.Step()`?
 
 ```cpp
 // engine/core/engine.cc
-void Engine::step() {
+void Engine::Step() {
 ```
 
 `Engine::` says that this is the body of a function from the class `Engine`.
 
 ```cpp
 // tests/test_platformer.cc
-engine.step();
+engine_.Step();
 ```
 
-`engine.` **calls** the function on one particular object.
+`engine_.` **calls** the function on one particular object.
 
-Inside a member function, other members need no prefix. If you see a name such as `scene` that was never declared in the function, look in the `.h` file.
+Inside a member function, other members need no prefix. If a name ends with `_`, such as `scene_`, it is a private member. Look for it in the `.h` file.
 
 ---
 
@@ -774,11 +788,11 @@ Inside a member function, other members need no prefix. If you see a name such a
 
 ```cpp
 // engine/core/engine.h
-Window window;
-Renderer renderer;
-Input input;
-Audio audio;
-Assets assets;
+Window window_;
+Renderer renderer_;
+Input input_;
+Audio audio_;
+Assets assets_;
 ```
 
 An `Engine` **has** a window, a renderer, and so on. This is **composition**.
@@ -814,17 +828,19 @@ The constructor takes it, and the destructor gives it back. This is known as **R
 
 ```cpp
 // engine/core/engine.h
-std::unique_ptr<Scene> scene;
+std::unique_ptr<Scene> scene_;
 ```
 
 Read `< >` as "of": a unique pointer **of** a `Scene`.
 
-- Use it like any pointer: `scene->update(...)`
+- Use it like any pointer: `scene_->Update(...)`
 - When it goes away, it deletes the scene for you.
 
 ```cpp
 // samples/pong/pong.cc
-if (services.input.pressed("confirm")) changeTo(std::make_unique<PlayScene>());
+if (services.input.Pressed("confirm")) {
+  ChangeTo(std::make_unique<PlayScene>());
+}
 ```
 
 `std::make_unique<PlayScene>()` makes a new `PlayScene`, and gives you its owner.
@@ -882,10 +898,10 @@ Some things must never have two owners, so they **cannot** be copied: a `unique_
 
 ```cpp
 // engine/core/engine.cc
-scene = std::move(next);
+scene_ = std::move(next);
 ```
 
-| | `next` | `scene` |
+| | `next` | `scene_` |
 |---|---|---|
 | before | the new level | the old level |
 | after | empty (`nullptr`) | the new level |
@@ -906,7 +922,7 @@ It also has nothing to do with moving things around on the screen!
 
 ```cpp
 // samples/pong/pong.cc
-b.transform.position += velocity * dt;
+b.transform.position += velocity_ * dt;
 ```
 
 That is how the ball moves.
@@ -917,8 +933,8 @@ That is how the ball moves.
 
 ```cpp
 Entity coin;
-world.spawn(coin);              // Error!
-world.spawn(std::move(coin));   // Fine.
+world.Spawn(coin);              // Error!
+world.Spawn(std::move(coin));   // Fine.
 ```
 
 The compiler says something like this:
@@ -937,10 +953,10 @@ Ask yourself: do I want to **hand it over**? Then write `std::move`. Do I only w
 
 ```cpp
 Entity coin;
-const eng::EntityId id = world.spawn(std::move(coin));
+const league::EntityId id = world.Spawn(std::move(coin));
 // Do not use coin any more. The world has it now.
 
-Entity* again = world.find(id);   // This is how to reach it.
+Entity* again = world.Find(id);   // This is how to reach it.
 ```
 
 The variable `coin` still exists, but you cannot rely on what is in it. The compiler will **not** warn you!
@@ -955,7 +971,9 @@ You may use the variable again after giving it a new value: `coin = Entity{};`
 
 ```cpp
 // samples/pong/pong.cc
-if (services.input.pressed("confirm")) changeTo(std::make_unique<PlayScene>());
+if (services.input.Pressed("confirm")) {
+  ChangeTo(std::make_unique<PlayScene>());
+}
 ```
 
 **When you return a local variable.** Just write `return e;`
@@ -964,10 +982,10 @@ if (services.input.pressed("confirm")) changeTo(std::make_unique<PlayScene>());
 
 ```cpp
 // samples/pong/pong.cc
-explicit TitleScene(std::string m) : message(std::move(m)) {
+explicit TitleScene(std::string m) : message_(std::move(m)) {
 ```
 
-`message(m)` would do the same job, but copy the text first.
+`message_(m)` would do the same job, but copy the text first.
 
 ---
 
@@ -996,7 +1014,7 @@ This is a **move constructor**. It makes a new object out of an old one, and it 
 ```cpp
 // engine/world/world.cc
 BodyHandle::BodyHandle(BodyHandle&& other) noexcept
-    : id(std::exchange(other.id, b2_nullBodyId)) {}
+    : id_(std::exchange(other.id_, b2_nullBodyId)) {}
 ```
 
 `std::exchange(x, y)` puts `y` into `x`, and gives back the **old** `x`. So:
@@ -1017,16 +1035,16 @@ Without step 2, both would destroy body 7, and that is a serious mistake.
 
 ```cpp
 // engine/world/world.cc
-EntityId World::spawn(Entity entity) {
-    entity.id = nextId++;
-    ...
-    pending.push_back(std::move(entity));
-    ...
-    return pending.back().id;
+EntityId World::Spawn(Entity entity) {
+  entity.id = next_id_++;
+  ...
+  pending_.push_back(std::move(entity));
+  ...
+  return pending_.back().id;
 }
 ```
 
-`pending` is a `std::vector`, a list. `back()` is the last item in it.
+`pending_` is a `std::vector`, a list. `back()` is the last item in it.
 
 1. Why does it say `std::move(entity)`, and not just `entity`?
 2. Why does the last line not say `return entity.id;`?
@@ -1054,15 +1072,15 @@ In this case `entity.id` would probably still hold the right number, because mov
 std::vector<int> scores = {10, 20};
 scores.push_back(30);        // Add one at the end.
 int first = scores[0];       // Counting starts at 0.
-auto howMany = scores.size();   // 3
+auto how_many = scores.size();   // 3
 ```
 
 This is the one you will meet most often:
 
 ```cpp
 // engine/world/world.h
-std::vector<Entity> active;
-std::vector<Entity> pending;
+std::vector<Entity> active_;
+std::vector<Entity> pending_;
 ```
 
 ---
@@ -1071,7 +1089,9 @@ std::vector<Entity> pending;
 
 ```cpp
 // engine/core/engine.cc
-for (Entity& e : world.entities()) e.previous = e.transform;
+for (Entity& e : world.entities()) {
+  e.previous = e.transform;
+}
 ```
 
 Read `:` as "in": for each entity `e` **in** the world.
@@ -1089,9 +1109,9 @@ Read `:` as "in": for each entity `e` **in** the world.
 std::map<std::string, int> ages;   // From a name to a number.
 ages["Ada"] = 36;
 
-std::set<int> keysDown;            // Only remembers what is in it.
-keysDown.insert(42);
-bool held = keysDown.contains(42);   // true
+std::set<int> keys_down;           // Only remembers what is in it.
+keys_down.insert(42);
+bool held = keys_down.contains(42);   // true
 ```
 
 A map is like a dictionary: you look up a **key**, and find a **value**.
@@ -1122,8 +1142,10 @@ It is used when the real type is long, or obvious, or of no interest to a reader
 
 ```cpp
 // engine/services/input.cc
-const auto found = bindings.find(action);
-if (found == bindings.end()) return false;
+const auto found = bindings_.find(action);
+if (found == bindings_.end()) {
+  return false;
+}
 ```
 
 - `find` returns an **iterator**, which marks a place in the map.
@@ -1140,7 +1162,7 @@ After that, use `->` as you would with a pointer:
 
 ```cpp
 // engine/services/input.cc
-for (const auto& [action, keys] : bindings)
+for (const auto& [action, keys] : bindings_)
 ```
 
 Every entry in a map is a pair. The square brackets give each half a name:
@@ -1165,7 +1187,9 @@ Some entities have a sprite, and some do not. Always check first:
 
 ```cpp
 // engine/systems/sprites.cc
-if (e.sprite) e.sprite->time += dt;
+if (e.sprite) {
+  e.sprite->time += dt;
+}
 ```
 
 `*e.sprite` takes the value out, and `std::nullopt` means "empty".
@@ -1193,10 +1217,10 @@ int six = twice(3);
 
 ```cpp
 // engine/world/world.cc
-std::erase_if(active, [](const Entity& e) { return !e.alive; });
+std::erase_if(active_, [](const Entity& e) { return !e.alive; });
 ```
 
-1. `std::erase_if` goes through the list `active`.
+1. `std::erase_if` goes through the list `active_`.
 2. For each entity, it asks our lambda a question.
 3. If the answer is true, that entity is removed.
 
@@ -1208,7 +1232,8 @@ So: **remove everyone who is not alive.**
 
 ```cpp
 // engine/services/input.cc
-return std::ranges::any_of(found->second, [&](int key) { return keysDown.contains(key); });
+return std::ranges::any_of(found->second,
+                           [&](int key) { return keys_down_.contains(key); });
 ```
 
 `found->second` is a list of key numbers for one action, such as "jump".
@@ -1222,7 +1247,7 @@ return std::ranges::any_of(found->second, [&](int key) { return keysDown.contain
 # Answer (4)
 
 1. `key`: one key number from the list.
-2. It uses `keysDown`, which comes from outside the lambda.
+2. It uses `keys_down_`, which comes from outside the lambda.
 3. **"Is any of this action's keys being held down?"**
 
 `any_of` stops at the first key for which the answer is yes.
@@ -1242,7 +1267,7 @@ return std::ranges::any_of(found->second, [&](int key) { return keysDown.contain
 class PlayScene : public Scene {
 ```
 
-"A `PlayScene` **is a kind of** `Scene`." It gets everything a `Scene` has, such as `world` and `physics`, and can add more.
+"A `PlayScene` **is a kind of** `Scene`." It gets everything a `Scene` has, such as `world()` and `physics()`, and can add more.
 
 Private parts stay hidden, even from a child class. `protected` parts can be used by the class and its children, but by nobody else.
 
@@ -1254,22 +1279,22 @@ The engine offers an empty function, and a game fills it in:
 
 ```cpp
 // engine/core/scene.h
-virtual void update(Services&, float) {}
+virtual void Update(Services& /*services*/, float /*dt*/) {}
 ```
 
 ```cpp
 // samples/pong/pong.cc
-void update(Services& services, float dt) override {
+void Update(Services& services, float dt) override {
 ```
 
 The engine only knows that it has **some** kind of scene:
 
 ```cpp
 // engine/core/engine.cc
-scene->update(services, stepTime);
+scene_->Update(services_, kStepTime);
 ```
 
-Because `update` is `virtual`, **Pong's** version runs.
+Because `Update` is `virtual`, **Pong's** version runs.
 
 ---
 
@@ -1277,16 +1302,17 @@ Because `update` is `virtual`, **Pong's** version runs.
 
 ```cpp
 // engine/script/bindings.cc
-throw std::runtime_error("there is no entity " + std::to_string(id) + " (was it destroyed?)");
+throw std::runtime_error("there is no entity " + std::to_string(id) +
+                         " (was it destroyed?)");
 ```
 
 `throw` leaves the function at once. It leaves the one that called it too, and so on, until somebody **catches** it:
 
 ```cpp
 try {
-    engine.run();
+  engine.Run();
 } catch (const std::exception& e) {
-    logError(e.what());      // what() is the message.
+  LogError(e.what());      // what() is the message.
 }
 ```
 
@@ -1316,16 +1342,16 @@ You have already used them: `std::vector<int>`, `std::optional<Body>`.
 
 ```cpp
 template <typename T>
-T larger(T a, T b) {
-    return a > b ? a : b;
+T Larger(T a, T b) {
+  return a > b ? a : b;
 }
 
-float f = larger<float>(1.5f, 2.5f);
+float f = Larger<float>(1.5f, 2.5f);
 ```
 
 `T` stands for a type that is chosen later. The compiler makes a version for each type you use.
 
-In the engine: `readField<float>(...)`, in `engine/script/script_state.h`.
+In the engine: `ReadField<float>(...)`, in `engine/script/script_state.h`.
 
 ---
 
@@ -1333,21 +1359,22 @@ In the engine: `readField<float>(...)`, in `engine/script/script_state.h`.
 
 ```cpp
 // engine/core/engine.h
-int runGame(Config config, std::unique_ptr<Scene> (*makeFirstScene)(), int argc, char** argv);
+int RunGame(Config config, std::unique_ptr<Scene> (*make_first_scene)(),
+            int argc, char** argv);
 ```
 
 The odd part in the middle is a **function pointer**. Read it from the name outwards:
 
-- `(*makeFirstScene)` is a pointer...
+- `(*make_first_scene)` is a pointer...
 - `()` ...to a function without parameters...
 - `std::unique_ptr<Scene>` ...that returns a scene.
 
 ```cpp
 // samples/pong/main.cc
-return eng::runGame(config, makePong, argc, argv);
+return league::RunGame(config, pong::MakePong, argc, argv);
 ```
 
-There are no `( )` after `makePong`. We hand over the function, and do not call it.
+There are no `( )` after `MakePong`. We hand over the function, and do not call it.
 
 ---
 
@@ -1355,14 +1382,14 @@ There are no `( )` after `makePong`. We hand over the function, and do not call 
 
 ```cpp
 // tests/test_math.cc
-CHECK(normalize({0, 0}).x == 0);
+LEAGUE_CHECK(Normalize({0, 0}).x == 0);
 ```
 
-`CHECK` and `TEST` are not normal functions. They are **macros**, made with `#define`: text that is replaced before the compiler sees it.
+`LEAGUE_CHECK` and `LEAGUE_TEST` are not normal functions. They are **macros**, made with `#define`: text that is replaced before the compiler sees it.
 
-In this project, only the tests define macros. They are explained in `tests/check.h`.
+In this project, only the tests define macros like these. Their names begin with the project's, because a macro has no namespace. They are explained in `tests/check.h`.
 
-To read a test, you only need to know: **CHECK reports a failure if this is not true.**
+To read a test, you only need to know: **it reports a failure if this is not true.**
 
 ---
 
@@ -1388,17 +1415,21 @@ Do not try to understand every line the first time. Nobody does.
 
 ```cpp
 // engine/core/engine.cc
-for (Entity& e : world.entities()) e.previous = e.transform;
+for (Entity& e : world.entities()) {
+  e.previous = e.transform;
+}
 ...
-scene->update(services, stepTime);
+scene_->Update(services_, kStepTime);
 ...
-scene->physics.step(world, stepTime);
+scene_->physics().Step(world, kStepTime);
 ...
-for (const Contact& contact : scene->physics.contacts()) scene->onContact(services, contact);
+for (const Contact& contact : scene_->physics().contacts()) {
+  scene_->OnContact(services_, contact);
+}
 ...
-animateSprites(world, stepTime);
-world.flush();
-input.endStep();
+AnimateSprites(world, kStepTime);
+world.Flush();
+input_.EndStep();
 ```
 
 This happens 60 times a second. You can now read every line of it!
@@ -1408,7 +1439,7 @@ This happens 60 times a second. You can now read every line of it!
 # The same, in words
 
 1. For each entity, remember where it is now.
-2. Let the game apply its rules. `update` is virtual, so this is your code.
+2. Let the game apply its rules. `Update` is virtual, so this is your code.
 3. Let the physics move everything by one small step.
 4. For each new contact, tell the game who touched whom.
 5. Move the animations forward.
@@ -1421,15 +1452,19 @@ This happens 60 times a second. You can now read every line of it!
 
 ```cpp
 // samples/pong/pong.cc
-const auto push = separation(boxOf(b), boxOf(paddle));
+const auto push = Separation(BoxOf(b), BoxOf(paddle));
 ...
-const bool approaching = velocity.x * (paddle.transform.position.x - b.transform.position.x) > 0;
-if (!push || !approaching) return;
+const bool approaching =
+    velocity_.x * (paddle.transform.position.x - b.transform.position.x) >
+    0;
+if (!push || !approaching) {
+  return;
+}
 ...
 b.transform.position += *push;
 ```
 
-`separation` returns a `std::optional<Vec2>`. `b` is the ball.
+`Separation` returns a `std::optional<Vec2>`. `b` is the ball.
 
 1. When is `push` empty?
 2. In words, when does the function return early?
@@ -1451,15 +1486,18 @@ b.transform.position += *push;
 
 ```cpp
 // engine/services/assets.cc
-const Texture* Assets::texture(const std::string& file) {
-    auto found = textures.find(file);
-    if (found == textures.end())
-        found = textures.emplace(file, renderer.loadTexture((folder / file).string())).first;
-    return found->second.get();
+const Texture* Assets::GetTexture(const std::string& file) {
+  auto found = textures_.find(file);
+  if (found == textures_.end()) {
+    found =
+        textures_.emplace(file, renderer_.LoadTexture(folder_ + "/" + file))
+            .first;
+  }
+  return found->second.get();
 }
 ```
 
-`textures` is a `std::map<std::string, std::unique_ptr<Texture>>`.
+`textures_` is a `std::map<std::string, std::unique_ptr<Texture>>`.
 
 1. What happens the first time you ask for "tiles.png"?
 2. And the second time?
@@ -1473,7 +1511,7 @@ const Texture* Assets::texture(const std::string& file) {
 2. It is found at once, and nothing is loaded. This is called **caching**.
 3. **`Assets`** owns it, through the `unique_ptr` in the map. The caller gets a plain pointer from `.get()`, and only borrows it.
 
-`folder / file` does not divide! For file paths, `/` joins two parts.
+With text, `+` joins the pieces: `folder_ + "/" + file` is the whole path.
 
 ---
 
@@ -1539,9 +1577,9 @@ That is one more reason to include only what you need.
 
 | Error | From | Look for |
 |---|---|---|
-| `'math/vec3.h' file not found` | the compiler | a wrong path in an `#include` |
+| `'engine/math/vec3.h' file not found` | the compiler | a wrong path in an `#include` |
 | `expected ';'` | the compiler | a mistake in that file |
-| `undefined symbol: Engine::step()` | the linker | a function that was promised, but has no body |
+| `undefined symbol: Engine::Step()` | the linker | a function that was promised, but has no body |
 | `duplicate symbol` | the linker | the same function defined in two files |
 
 The compiler sees one file at a time, so it believes every declaration. Only the **linker** finds out that a body is missing.
@@ -1698,10 +1736,10 @@ target_link_libraries(pong PRIVATE engine)
 
 ```cmake
 # CMakeLists.txt
-target_include_directories(engine PUBLIC engine)
+target_include_directories(engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 ```
 
-"Look for headers in the `engine` folder." That is why we can write `#include "engine/math/vec2.h"`.
+"Look for headers from this folder." It is the one with `CMakeLists.txt` in it. That is why we can write `#include "engine/math/vec2.h"`.
 
 ---
 
@@ -1717,10 +1755,10 @@ They answer the question: who needs this?
 
 ```cmake
 # CMakeLists.txt
-target_link_libraries(engine PUBLIC box2d PRIVATE SDL3::SDL3 sol2_headers PUBLIC project_options)
+target_link_libraries(engine PUBLIC box2d SDL3::SDL3 PRIVATE sol2_headers PUBLIC project_options)
 ```
 
-Our headers include Box2D, so games need it too: `PUBLIC`. SDL is only used in the engine's `.cc` files: `PRIVATE`.
+Our headers include Box2D and SDL, so games need them too: `PUBLIC`. sol2 is only for the engine's own files: `PRIVATE`.
 
 ---
 

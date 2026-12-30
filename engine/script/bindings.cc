@@ -1,3 +1,6 @@
+// Copyright 2026 Ira Woodring
+// SPDX-License-Identifier: MIT
+//
 // L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
 // File: engine/script/bindings.cc
 //

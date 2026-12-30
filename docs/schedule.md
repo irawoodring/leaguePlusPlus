@@ -38,7 +38,7 @@ By the end of this week, you can change a game and see the result.
   both games. Slides 1-3 and 100.
 - **Meeting 2:** Variables, conditions and loops. Slides 4-13.
 - **Read:** `samples/pong/main.cc`, and the top of `samples/pong/pong.cc`, down
-  to `winningScore`.
+  to `kWinningScore`.
 - **Try:** Make the ball in Pong twice as fast. Then forget a semicolon on purpose,
   and read what the compiler says. Slide 117 helps.
 - **Due:** Pong runs on your own computer, or on one in the lab.
@@ -65,7 +65,7 @@ By the end of this week, you can tell a copy from the real thing.
   meeting for it.
 - **Meeting 2:** Drawing. Metres and pixels, the camera, sprites and layers.
 - **Read:** `engine/math/shapes.h`, `engine/services/renderer.h`, and
-  `drawTexture()` in `engine/services/renderer.cc`.
+  `DrawTexture()` in `engine/services/renderer.cc`.
 - **Try:** In `starter`, spawn five squares in different colours and on different layers.
   Let the first one follow the mouse.
 
@@ -100,7 +100,7 @@ By the end of this week, you have read a complete game.
 - **Meeting 1:** How to read code by somebody else. Slides 83-88. Then walk through
   `PlayScene` in `pong.cc` together.
 - **Meeting 2:** Show each other your version of Pong. What was harder than you expected?
-- **Read:** All of `samples/pong/pong.cc`, and `Engine::step()` in
+- **Read:** All of `samples/pong/pong.cc`, and `Engine::Step()` in
   `engine/core/engine.cc`.
 - **Try:** Change how strongly the ball turns when it hits the edge of a paddle. Look for
   `offset`.
@@ -128,7 +128,7 @@ By the end of this week, you can explain how the player knows that it may jump.
   "coyote time" makes a game feel fair.
 - **Meeting 2:** Level design. Read the ideas at the top of `level2.lua`, and play each
   other's levels.
-- **Read:** `collectContacts()`, `ground()` and `raycast()` in
+- **Read:** `CollectContacts()`, `Ground()` and `Raycast()` in
   `engine/systems/physics.cc`, and the three files in `samples/platformer/levels`.
 - **Try:** Design a level, and bring it to the second meeting. Then pause the platformer
   with F2, press F1, and go through one landing with F3. In which step does "standing on"
@@ -153,7 +153,7 @@ By the end of this week, you can follow a call from a script into the engine.
 
 - **Meeting 1:** Lambdas. Slides 71-74. Then exceptions, casts, templates, and functions as
   values. Slides 78-81.
-- **Meeting 2:** Follow `world.destroy(id)` from the script to `World::flush()`.
+- **Meeting 2:** Follow `world.destroy(id)` from the script to `World::Flush()`.
   [Assignment 3](../assignments/3_engine_function.md) is handed out.
 - **Read:** `engine/script/bindings.cc`, and `engine/world/world.cc`. The other files in
   `engine/script` are the hardest part of the engine, so they are optional.
@@ -231,7 +231,7 @@ Your game needs:
 - a clear goal, and a way to win or lose
 - at least one thing that the sample games do not have
 - at least one part that you wrote in C++
-- comments in the [style of this project](../README.md#how-the-comments-are-written)
+- comments in the [style of this project](../README.md#how-the-code-is-written)
 
 **Keep it small.** One good idea on one screen is better than half of a large one. Pong has
 only 300 lines, and nearly half of them are comments.

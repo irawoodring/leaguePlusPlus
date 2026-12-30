@@ -1,0 +1,8 @@
+# L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+# File: tools/style_requirements.txt
+#
+# The programs that tools/check_style.py needs. The versions are exact, because
+# another version might want the same code to look a little different.
+clang-format==23.1.8
+clang-tidy==23.1.8
+cpplint==2.0.2
