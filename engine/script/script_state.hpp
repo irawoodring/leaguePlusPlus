@@ -13,7 +13,8 @@
 // "sol" is a library that lets C++ and Lua talk to each other. In our code, a
 // sol::table is a Lua table, and a sol::object is any Lua value at all.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_SCRIPT_SCRIPT_STATE_HPP_
+#define LEAGUE_ENGINE_SCRIPT_SCRIPT_STATE_HPP_
 // Private to the script folder. sol2 is slow to compile, so only the .cpp files
 // here include it.
 #include <sol/sol.hpp>
@@ -159,3 +160,5 @@ EntityId spawnPrefab(ScriptState& state, const std::string& name, Vec2 position)
 sol::table loadTable(ScriptState& state, const std::filesystem::path& file);
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_SCRIPT_SCRIPT_STATE_HPP_

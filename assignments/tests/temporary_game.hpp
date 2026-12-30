@@ -6,7 +6,8 @@
 // The tests need levels and scripts of their own. They must not put them into
 // your game, so they work with a copy, which is deleted afterwards.
 
-#pragma once
+#ifndef LEAGUE_ASSIGNMENTS_TESTS_TEMPORARY_GAME_HPP_
+#define LEAGUE_ASSIGNMENTS_TESTS_TEMPORARY_GAME_HPP_
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -85,3 +86,5 @@ private:
     std::filesystem::path folder;
     std::unique_ptr<eng::Engine> engine;
 };
+
+#endif  // LEAGUE_ASSIGNMENTS_TESTS_TEMPORARY_GAME_HPP_

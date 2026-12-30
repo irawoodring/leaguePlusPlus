@@ -12,7 +12,8 @@
 //
 // We say that Lua is EMBEDDED in our engine.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_SCRIPT_SCRIPTS_HPP_
+#define LEAGUE_ENGINE_SCRIPT_SCRIPTS_HPP_
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -108,3 +109,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_SCRIPT_SCRIPTS_HPP_

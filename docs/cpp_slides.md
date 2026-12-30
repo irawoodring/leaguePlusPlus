@@ -619,9 +619,16 @@ A **definition** has a body in `{ }`. It keeps that promise.
 - `" "` one of our own files. The path starts from the `engine` folder.
 - `< >` a file from C++ itself, or from a library.
 
-The compiler pastes the text of that file in this place.
+The compiler pastes the text of that file in this place. An **include guard** makes sure that a header is pasted only once:
 
-`#pragma once`, at the top of a header, means "paste me only once".
+```cpp
+// engine/platform/log.hpp
+#ifndef LEAGUE_ENGINE_PLATFORM_LOG_HPP_   // if this name is not defined yet...
+#define LEAGUE_ENGINE_PLATFORM_LOG_HPP_   // ...define it, and read on
+#endif  // LEAGUE_ENGINE_PLATFORM_LOG_HPP_   (the last line of the file)
+```
+
+**If you copy a header, change the name.** Other projects may use `#pragma once` instead: shorter, but not standard C++.
 
 ---
 

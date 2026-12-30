@@ -11,7 +11,8 @@
 // The buttons of the mouse work in the same way, as the actions "click" and
 // "right_click". And mouse() tells you where it is.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_SERVICES_INPUT_HPP_
+#define LEAGUE_ENGINE_SERVICES_INPUT_HPP_
 
 // Three CONTAINERS from the C++ library, which hold many values at once:
 // - std::vector is a list, in order. This is the one you will use most.
@@ -119,3 +120,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_SERVICES_INPUT_HPP_

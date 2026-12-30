@@ -19,7 +19,8 @@
 // We said that inheritance is a poor way to describe game objects. Here it is a
 // good fit, because there is one simple level of it, and it will not grow.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_CORE_SCENE_HPP_
+#define LEAGUE_ENGINE_CORE_SCENE_HPP_
 #include <memory>
 #include <string>
 #include <vector>
@@ -99,3 +100,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_CORE_SCENE_HPP_

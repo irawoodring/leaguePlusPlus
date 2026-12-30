@@ -9,7 +9,8 @@
 //
 // Press F2 to pause a game, and click something.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_CORE_INSPECTOR_HPP_
+#define LEAGUE_ENGINE_CORE_INSPECTOR_HPP_
 #include <string>
 #include <vector>
 
@@ -47,3 +48,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_CORE_INSPECTOR_HPP_

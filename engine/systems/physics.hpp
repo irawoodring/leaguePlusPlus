@@ -11,7 +11,8 @@
 // works on those that have a Body. The components are only data, and the
 // systems are the behaviour.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_SYSTEMS_PHYSICS_HPP_
+#define LEAGUE_ENGINE_SYSTEMS_PHYSICS_HPP_
 #include <box2d/id.h>
 
 #include <optional>
@@ -109,3 +110,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_SYSTEMS_PHYSICS_HPP_

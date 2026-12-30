@@ -13,7 +13,8 @@
 // bump into things. Something with a Script can act. A duck simply has all the
 // parts that it needs.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_WORLD_ENTITY_HPP_
+#define LEAGUE_ENGINE_WORLD_ENTITY_HPP_
 
 // Box2D is the physics library. This small header only defines its id numbers,
 // which is all we need here.
@@ -247,3 +248,5 @@ struct Entity {
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_WORLD_ENTITY_HPP_

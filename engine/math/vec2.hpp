@@ -17,9 +17,24 @@
 // that wants vectors writes #include "math/vec2.hpp", and the compiler pastes
 // this text there.
 
-// "Paste this file at most once into each .cpp file." Without this line, two
-// includes of the same header would define Vec2 twice, which is an error.
-#pragma once
+// THE INCLUDE GUARD
+// The next two lines, and the #endif at the very end, make sure that this file
+// is pasted at most once into each .cpp file. Without them, two includes of the
+// same header would define Vec2 twice, which is an error.
+//
+// #ifndef means "if this name is not defined". The first time, it is not. So
+// the compiler reads on, and #define defines the name. The second time, the
+// name exists, and everything up to #endif is skipped.
+//
+// Every header needs a name of its own, so we make it from the file's path. If
+// you copy a header, change the name in all three places! Otherwise the
+// compiler skips the copy, and then complains that your new type does not
+// exist.
+//
+// In other projects you may see "#pragma once" instead. It does the same in one
+// line. It is not part of the C++ standard, but nearly every compiler knows it.
+#ifndef LEAGUE_ENGINE_MATH_VEC2_HPP_
+#define LEAGUE_ENGINE_MATH_VEC2_HPP_
 
 // Angle brackets mean a file that comes with C++ itself. <cmath> has the
 // mathematical functions, such as std::sqrt, std::cos and std::sin.
@@ -124,3 +139,5 @@ inline Vec2 rotate(Vec2 v, float angle) {
 }
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_MATH_VEC2_HPP_

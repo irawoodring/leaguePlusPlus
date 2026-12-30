@@ -6,7 +6,8 @@
 // Compare this with PlayScene in samples/pong/pong.cpp. That scene contains the
 // rules of a game. This one contains none, and asks the scripts instead.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_SCRIPT_SCRIPT_SCENE_HPP_
+#define LEAGUE_ENGINE_SCRIPT_SCRIPT_SCENE_HPP_
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -53,3 +54,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_SCRIPT_SCRIPT_SCENE_HPP_

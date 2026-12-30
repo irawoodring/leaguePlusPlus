@@ -7,7 +7,8 @@
 // computer may manage 30 a second, and a fast one 144. By measuring the time,
 // we can make the game run at the same speed on both.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_PLATFORM_CLOCK_HPP_
+#define LEAGUE_ENGINE_PLATFORM_CLOCK_HPP_
 
 // The part of the C++ library that deals with time. Its names are long, but it
 // stops you mixing up seconds and milliseconds.
@@ -50,3 +51,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_PLATFORM_CLOCK_HPP_

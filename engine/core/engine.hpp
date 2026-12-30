@@ -6,7 +6,8 @@
 // If you want to know how a game works, read Engine::run() and Engine::step()
 // in engine.cpp. Everything else in this project exists to support them.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_CORE_ENGINE_HPP_
+#define LEAGUE_ENGINE_CORE_ENGINE_HPP_
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -136,3 +137,5 @@ private:
 int runGame(Config config, std::unique_ptr<Scene> (*makeFirstScene)(), int argc, char** argv);
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_CORE_ENGINE_HPP_

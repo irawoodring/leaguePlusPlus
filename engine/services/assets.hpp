@@ -8,7 +8,8 @@
 // and waste memory. So we load it the first time somebody asks, keep it, and
 // hand out the same one every time after that. This is called CACHING.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_SERVICES_ASSETS_HPP_
+#define LEAGUE_ENGINE_SERVICES_ASSETS_HPP_
 
 // std::filesystem understands file paths on every operating system.
 #include <filesystem>
@@ -66,3 +67,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_SERVICES_ASSETS_HPP_

@@ -3,7 +3,8 @@
 //
 // The toolbox that is handed to every scene.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_SERVICES_SERVICES_HPP_
+#define LEAGUE_ENGINE_SERVICES_SERVICES_HPP_
 
 namespace eng {
 
@@ -32,3 +33,5 @@ struct Services {
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_SERVICES_SERVICES_HPP_

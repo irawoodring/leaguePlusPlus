@@ -6,7 +6,8 @@
 // All of these are plain data. They have no secrets to protect, so they are
 // simple structs whose values anyone may read and change.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_MATH_SHAPES_HPP_
+#define LEAGUE_ENGINE_MATH_SHAPES_HPP_
 
 // <cstdint> has whole numbers of an exact size, such as std::uint8_t.
 // <optional> has std::optional, which is explained further down.
@@ -91,3 +92,5 @@ inline std::optional<Vec2> separation(const Box& a, const Box& b) {
 }
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_MATH_SHAPES_HPP_

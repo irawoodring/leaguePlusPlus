@@ -13,7 +13,8 @@
 // always done. Mixing them up is a very common mistake. So only the Camera
 // converts between them, and everything else works in metres.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_SERVICES_RENDERER_HPP_
+#define LEAGUE_ENGINE_SERVICES_RENDERER_HPP_
 
 // For std::unique_ptr, which is explained further down.
 #include <memory>
@@ -148,3 +149,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_SERVICES_RENDERER_HPP_

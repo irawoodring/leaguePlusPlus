@@ -7,7 +7,8 @@
 // the loudspeaker should be at one moment, and there are 44,100 of them for
 // every second. A .wav file is little more than that list.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_SERVICES_AUDIO_HPP_
+#define LEAGUE_ENGINE_SERVICES_AUDIO_HPP_
 #include <memory>
 #include <string>
 #include <vector>
@@ -91,3 +92,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_SERVICES_AUDIO_HPP_

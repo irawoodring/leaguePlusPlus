@@ -11,7 +11,8 @@
 // Large projects use a ready-made framework, such as Catch2 or GoogleTest. Ours
 // has about thirty lines, so that you can see there is no magic in it.
 
-#pragma once
+#ifndef LEAGUE_TESTS_CHECK_HPP_
+#define LEAGUE_TESTS_CHECK_HPP_
 #include <cmath>
 #include <functional>
 #include <iostream>
@@ -77,3 +78,5 @@ struct AddTest {
 // Computers cannot store most fractions exactly: 0.1 + 0.2 is not quite 0.3. So
 // never compare floats with ==. Ask whether they are close enough.
 #define CHECK_NEAR(a, b, tolerance) CHECK(std::abs((a) - (b)) <= (tolerance))
+
+#endif  // LEAGUE_TESTS_CHECK_HPP_

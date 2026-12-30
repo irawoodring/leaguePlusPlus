@@ -8,7 +8,8 @@
 // menu. The source file (.cpp) holds the instructions, like the kitchen. Other
 // files include only the header, so they need not care how the work is done.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_PLATFORM_LOG_HPP_
+#define LEAGUE_ENGINE_PLATFORM_LOG_HPP_
 #include <string>
 
 namespace eng {
@@ -28,3 +29,5 @@ void logInfo(const std::string& message);
 void logError(const std::string& message);
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_PLATFORM_LOG_HPP_

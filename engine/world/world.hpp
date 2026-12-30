@@ -3,7 +3,8 @@
 //
 // The box that holds every entity.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_WORLD_WORLD_HPP_
+#define LEAGUE_ENGINE_WORLD_WORLD_HPP_
 #include <vector>
 
 #include "services/renderer.hpp"
@@ -73,3 +74,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_WORLD_WORLD_HPP_

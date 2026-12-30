@@ -6,7 +6,8 @@
 // This system has no memory of its own, so it does not need to be a class. A
 // few plain functions are enough. Use the simplest thing that works!
 
-#pragma once
+#ifndef LEAGUE_ENGINE_SYSTEMS_SPRITES_HPP_
+#define LEAGUE_ENGINE_SYSTEMS_SPRITES_HPP_
 #include "world/world.hpp"
 
 namespace eng {
@@ -27,3 +28,5 @@ void drawSprites(World& world, Renderer& renderer, float alpha);
 void drawBodies(World& world, Renderer& renderer, float alpha);
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_SYSTEMS_SPRITES_HPP_

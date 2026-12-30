@@ -16,7 +16,8 @@
 // It is a famously bad name for a good idea. Look for the same pattern in
 // Texture, Renderer, Audio and Physics.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_PLATFORM_WINDOW_HPP_
+#define LEAGUE_ENGINE_PLATFORM_WINDOW_HPP_
 #include <string>
 
 // SDL is the library that talks to the operating system for us, so that the
@@ -84,3 +85,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_PLATFORM_WINDOW_HPP_

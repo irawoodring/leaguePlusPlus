@@ -8,7 +8,8 @@
 // given back when we have finished. So this class follows the same pattern as
 // Window: the constructor takes it, and the destructor frees it.
 
-#pragma once
+#ifndef LEAGUE_ENGINE_SERVICES_TEXTURE_HPP_
+#define LEAGUE_ENGINE_SERVICES_TEXTURE_HPP_
 
 // Only the name is needed here. See window.hpp for why.
 struct SDL_Texture;
@@ -45,3 +46,5 @@ private:
 };
 
 }  // namespace eng
+
+#endif  // LEAGUE_ENGINE_SERVICES_TEXTURE_HPP_
