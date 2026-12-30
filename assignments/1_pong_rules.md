@@ -1,7 +1,7 @@
 # Assignment 1: New rules for Pong
 
 You will change three rules of Pong. All of your work is in one file,
-`samples/pong/pong.cpp`.
+`samples/pong/pong.cc`.
 
 **You will learn** to find your way in code that somebody else wrote. That is what
 programmers do for most of the day.
@@ -9,7 +9,7 @@ programmers do for most of the day.
 ## Before you begin
 
 1. Build and play Pong.
-2. Read `pong.cpp`. Do not try to understand every line. Find the answers to these
+2. Read `pong.cc`. Do not try to understand every line. Find the answers to these
    questions:
    - Where is the ball moved?
    - Where does the ball bounce off a paddle?

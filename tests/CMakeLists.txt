@@ -12,20 +12,20 @@
 # One program that contains all of the tests. Pong's scenes are compiled in as
 # well, so that the tests can play the game.
 add_executable(engine_tests
-    main.cpp
-    test_math.cpp
-    test_world.cpp
-    test_physics.cpp
-    test_engine.cpp
-    test_scripts.cpp
-    test_platformer.cpp
-    test_pong.cpp
-    ${PROJECT_SOURCE_DIR}/samples/pong/pong.cpp)
+    main.cc
+    test_math.cc
+    test_world.cc
+    test_physics.cc
+    test_engine.cc
+    test_scripts.cc
+    test_platformer.cc
+    test_pong.cc
+    ${PROJECT_SOURCE_DIR}/samples/pong/pong.cc)
 
 # The tests use the engine, just as a game does.
 target_link_libraries(engine_tests PRIVATE engine)
 
-# So that #include "pong.hpp" works.
+# So that #include "pong.h" works.
 target_include_directories(engine_tests PRIVATE ${PROJECT_SOURCE_DIR}/samples/pong)
 
 # Tell the tests where to find the games' files.

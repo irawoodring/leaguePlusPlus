@@ -4,7 +4,7 @@
 # The recipe for building this project.
 #
 # WHAT IS CMAKE?
-# A compiler turns one .cpp file into machine code. A project has many files,
+# A compiler turns one .cc file into machine code. A project has many files,
 # and needs libraries too. CMake reads this recipe, and works out all of the
 # commands that are needed, on Windows, macOS or Linux.
 #
@@ -12,7 +12,7 @@
 #   cmake --preset debug            read the recipe, and make a plan
 #   cmake --build --preset debug    carry out the plan
 #
-# After changing a .cpp file, you only need the second one. It is clever enough
+# After changing a .cc file, you only need the second one. It is clever enough
 # to compile only what has changed.
 
 # Older versions do not understand everything that we use below.
@@ -67,25 +67,25 @@ else()
 endif()
 
 # The engine itself is a LIBRARY: compiled code that other programs can use.
-# When you add a new .cpp file, *put it on this list*.
+# When you add a new .cc file, *put it on this list*.
 add_library(engine STATIC
-    engine/platform/log.cpp
-    engine/platform/window.cpp
-    engine/services/renderer.cpp
-    engine/services/input.cpp
-    engine/services/audio.cpp
-    engine/services/assets.cpp
-    engine/world/world.cpp
-    engine/systems/physics.cpp
-    engine/systems/sprites.cpp
-    engine/core/engine.cpp
-    engine/core/inspector.cpp
-    engine/script/scripts.cpp
-    engine/script/bindings.cpp
-    engine/script/prefab.cpp
-    engine/script/script_scene.cpp)
+    engine/platform/log.cc
+    engine/platform/window.cc
+    engine/services/renderer.cc
+    engine/services/input.cc
+    engine/services/audio.cc
+    engine/services/assets.cc
+    engine/world/world.cc
+    engine/systems/physics.cc
+    engine/systems/sprites.cc
+    engine/core/engine.cc
+    engine/core/inspector.cc
+    engine/script/scripts.cc
+    engine/script/bindings.cc
+    engine/script/prefab.cc
+    engine/script/script_scene.cc)
 
-# Where to look for our headers. It lets us write "math/vec2.hpp" anywhere.
+# Where to look for our headers. It lets us write "math/vec2.h" anywhere.
 target_include_directories(engine PUBLIC engine)
 
 # LINKING joins the pieces of compiled code together. PUBLIC means that games
@@ -94,7 +94,7 @@ target_include_directories(engine PUBLIC engine)
 target_link_libraries(engine PUBLIC box2d PRIVATE SDL3::SDL3 sol2_headers PUBLIC project_options)
 
 # An EXECUTABLE is a program that you can run. This is Pong.
-add_executable(pong samples/pong/main.cpp samples/pong/pong.cpp)
+add_executable(pong samples/pong/main.cc samples/pong/pong.cc)
 target_link_libraries(pong PRIVATE engine)
 
 # Tells the code where the game's files are, as the word GAME_FOLDER.
@@ -102,7 +102,7 @@ target_compile_definitions(pong PRIVATE
     GAME_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/samples/pong")
 
 # And this is the platformer.
-add_executable(platformer samples/platformer/main.cpp)
+add_executable(platformer samples/platformer/main.cc)
 target_link_libraries(platformer PRIVATE engine)
 # Read Lua and images straight from the source folder, so saving a script
 # changes the running game.
@@ -112,13 +112,13 @@ target_compile_definitions(platformer PRIVATE
 # The starter is an almost empty game in C++. To make a game of your own, copy
 # its folder, copy these lines, and change "starter" to your game's name in all
 # of them.
-add_executable(starter samples/starter/main.cpp)
+add_executable(starter samples/starter/main.cc)
 target_link_libraries(starter PRIVATE engine)
 target_compile_definitions(starter PRIVATE
     GAME_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/samples/starter")
 
 # The same in Lua, for games that are mostly made of scripts.
-add_executable(starter_lua samples/starter_lua/main.cpp)
+add_executable(starter_lua samples/starter_lua/main.cc)
 target_link_libraries(starter_lua PRIVATE engine)
 target_compile_definitions(starter_lua PRIVATE
     GAME_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/samples/starter_lua")

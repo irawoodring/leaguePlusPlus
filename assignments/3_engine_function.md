@@ -16,9 +16,9 @@ You will write it, in the engine itself.
 Read these, and look for `findTag` in each of them. It has already made the journey that
 your function is about to make.
 
-1. `engine/world/world.hpp`: the class. Read the part called "WHY WAIT?" twice.
-2. `engine/world/world.cpp`: the code of its functions.
-3. `engine/script/bindings.cpp`: the functions that Lua can use.
+1. `engine/world/world.h`: the class. Read the part called "WHY WAIT?" twice.
+2. `engine/world/world.cc`: the code of its functions.
+3. `engine/script/bindings.cc`: the functions that Lua can use.
 
 To test your work:
 
@@ -41,8 +41,8 @@ Counting does not change the world, so make it a `const` function.
 <details>
 <summary>Hint 1</summary>
 
-Write the declaration in `world.hpp`, with a comment above it, and the code in
-`world.cpp`. In the `.cpp` file, the name begins with `World::`.
+Write the declaration in `world.h`, with a comment above it, and the code in
+`world.cc`. In the `.cc` file, the name begins with `World::`.
 </details>
 
 <details>
@@ -55,7 +55,7 @@ Write the declaration in `world.hpp`, with a comment above it, and the code in
 
 ## Task 2: offer it to Lua
 
-Add `world.count` to `bindWorld()` in `bindings.cpp`. This is a single line, or two with
+Add `world.count` to `bindWorld()` in `bindings.cc`. This is a single line, or two with
 a good comment.
 
 The brackets can look strange at first: `[&s](const std::string& tag)`. The slide "Lambdas:
@@ -85,7 +85,7 @@ Answer in your own words, in one or two sentences each.
 1. When the player takes a coin, `player.lua` calls `world.destroy` first, and updates the
    score afterwards, in the same step. The coin is still in the list at that moment. Why
    does your function give the right number anyway?
-2. What does the compiler say if you forget the `const` in the `.cpp` file, but not in the
+2. What does the compiler say if you forget the `const` in the `.cc` file, but not in the
    header? Try it.
 3. Your function looks at every entity. When would that be a problem, and when does it not
    matter?
@@ -94,6 +94,6 @@ Answer in your own words, in one or two sentences each.
 
 These have no tests.
 
-- Add tests for your function to `tests/test_world.cpp`. What would you check?
+- Add tests for your function to `tests/test_world.cc`. What would you check?
 - Open the flag only when all of the coins have been taken.
 - Add `world.find_all(tag)`, which returns a table with all of the ids.

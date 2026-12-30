@@ -35,7 +35,7 @@ You do not need to remember everything. The last part is a cheat sheet.
 1. The basics: values, choices, loops, functions
 2. Making your own types
 3. References and pointers
-4. Files: `.hpp` and `.cpp`
+4. Files: `.h` and `.cc`
 5. Classes
 6. Ownership: who cleans up?
 7. The standard library
@@ -74,7 +74,7 @@ int main() {
 # C++ is compiled
 
 ```text
-pong.cpp  ->  compiler  ->  pong (a program you can run)
+pong.cc  ->  compiler  ->  pong (a program you can run)
 ```
 
 The **compiler** translates the whole program before it runs.
@@ -123,7 +123,7 @@ score += 5;        // Add 5. The same as: score = score + 5
 # `const`: this will not change
 
 ```cpp
-// engine/systems/sprites.cpp
+// engine/systems/sprites.cc
 const Vec2 half = e.body->size * 0.5f;
 ```
 
@@ -133,7 +133,7 @@ const Vec2 half = e.body->size * 0.5f;
 - `constexpr` goes further: the value is already known when the program is compiled.
 
 ```cpp
-// samples/pong/pong.cpp
+// samples/pong/pong.cc
 constexpr float paddleSpeed = 9;
 ```
 
@@ -168,7 +168,7 @@ if (lives > 0) {
 With only one instruction, the `{ }` may be left out:
 
 ```cpp
-// engine/systems/sprites.cpp
+// engine/systems/sprites.cc
 if (sprite.playing == name) return;
 ```
 
@@ -179,7 +179,7 @@ if (sprite.playing == name) return;
 # The short `if`: `? :`
 
 ```cpp
-// samples/pong/pong.cpp
+// samples/pong/pong.cc
 const float direction = velocity.x > 0 ? -1.0f : 1.0f;
 ```
 
@@ -217,7 +217,7 @@ Counting starts at **0** in C++.
 # Leaving a loop early
 
 ```cpp
-// engine/systems/sprites.cpp
+// engine/systems/sprites.cc
 for (const Entity& e : world.entities()) {
     if (!e.body) continue;
 ```
@@ -233,7 +233,7 @@ Here: "if this entity has no body, go on to the next one".
 # `switch`: one of many
 
 ```cpp
-// engine/systems/physics.cpp
+// engine/systems/physics.cc
 switch (type) {
     case BodyType::Static: return b2_staticBody;
     case BodyType::Kinematic: return b2_kinematicBody;
@@ -273,19 +273,19 @@ float     half     (float x)
 **Default values.** You may leave these out when you call it:
 
 ```cpp
-// engine/services/audio.hpp
+// engine/services/audio.h
 void play(const Sound& sound, float volume = 1);
 ```
 
 **Overloading.** Two functions may share a name if they take different types. The compiler picks the one that fits:
 
 ```cpp
-// engine/systems/physics.cpp
+// engine/systems/physics.cc
 static b2Vec2 toB2(Vec2 v) { return {v.x, v.y}; }
 ```
 
 ```cpp
-// engine/systems/physics.cpp
+// engine/systems/physics.cc
 static b2BodyType toB2(BodyType type) {
 ```
 
@@ -294,7 +294,7 @@ static b2BodyType toB2(BodyType type) {
 # Decipher this (1)
 
 ```cpp
-// engine/services/input.cpp
+// engine/services/input.cc
 float Input::axis(const std::string& name) const {
     const bool horizontal = name == "horizontal";
     const float positive = down(horizontal ? "right" : "up") ? 1.0f : 0.0f;
@@ -318,7 +318,7 @@ float Input::axis(const std::string& name) const {
 The trick is the line with both `=` and `==`:
 
 ```cpp
-// engine/services/input.cpp
+// engine/services/input.cc
 const bool horizontal = name == "horizontal";
 ```
 
@@ -361,7 +361,7 @@ Vec2 c{};            // All defaults: (0, 0).
 If the compiler already knows the type, the name can be left out:
 
 ```cpp
-// engine/math/vec2.hpp
+// engine/math/vec2.h
 inline Vec2 operator+(Vec2 a, Vec2 b) { return {a.x + b.x, a.y + b.y}; }
 ```
 
@@ -374,7 +374,7 @@ This function returns a `Vec2`, so `{ ... }` must be one.
 That function had a strange name: `operator+`. It tells C++ what `+` means for a `Vec2`. This is **operator overloading**.
 
 ```cpp
-// samples/pong/pong.cpp
+// samples/pong/pong.cc
 b.transform.position += velocity * dt;
 ```
 
@@ -394,7 +394,7 @@ auto size = word.size();     // 5
 ```
 
 ```cpp
-// engine/core/engine.cpp
+// engine/core/engine.cc
 if (input.pressed("quit")) input.requestQuit();
 ```
 
@@ -405,14 +405,14 @@ if (input.pressed("quit")) input.requestQuit();
 # `enum class`: a short list of choices
 
 ```cpp
-// engine/world/entity.hpp
+// engine/world/entity.h
 enum class BodyType { Static, Kinematic, Dynamic };
 ```
 
 A `BodyType` can only be one of these three. We use it with `::`
 
 ```cpp
-// engine/world/entity.hpp
+// engine/world/entity.h
 BodyType type = BodyType::Dynamic;
 ```
 
@@ -432,7 +432,7 @@ A **namespace** is like a surname. It keeps names apart.
 | `Engine::step` | the `step` that belongs to `Engine` |
 
 ```cpp
-// samples/pong/pong.cpp
+// samples/pong/pong.cc
 using eng::Vec2;
 ```
 
@@ -472,7 +472,7 @@ b = 99;       // Now a is 99 too!
 ```
 
 ```cpp
-// samples/pong/pong.cpp
+// samples/pong/pong.cc
 float& y = paddle.transform.position.y;
 y = std::clamp(y + amount, -halfHeight + 1, halfHeight - 1);
 ```
@@ -484,7 +484,7 @@ Changing `y` really moves the paddle. Without the `&`, only a copy would change.
 # `const &`: look, but do not touch
 
 ```cpp
-// engine/world/world.hpp
+// engine/world/world.h
 Entity* findTag(const std::string& tag);
 ```
 
@@ -519,7 +519,7 @@ A pointer is like a note that says where something is kept. Unlike a reference:
 # `->`: a pointer, then a dot
 
 ```cpp
-// engine/world/world.cpp
+// engine/world/world.cc
 if (Entity* entity = find(id)) entity->alive = false;
 ```
 
@@ -552,7 +552,7 @@ If you get lost, first ask: is there a **type** in front of it?
 # Decipher this (2)
 
 ```cpp
-// engine/world/world.cpp
+// engine/world/world.cc
 Entity* World::find(EntityId id) {
     if (Entity* entity = findIn(active, id)) return entity;
     return findIn(pending, id);
@@ -576,7 +576,7 @@ Entity* World::find(EntityId id) {
 So everyone who calls `find()` must check the result first, and they do:
 
 ```cpp
-// engine/script/bindings.cpp
+// engine/script/bindings.cc
 if (Entity* e = s.world.find(id)) return *e;
 ```
 
@@ -592,11 +592,11 @@ if (Entity* e = s.world.find(id)) return *e;
 
 | File | Contains | Like |
 |---|---|---|
-| `log.hpp`, a **header** | what exists | the menu |
-| `log.cpp`, a **source file** | how it works | the kitchen |
+| `log.h`, a **header** | what exists | the menu |
+| `log.cc`, a **source file** | how it works | the kitchen |
 
 ```cpp
-// engine/platform/log.hpp
+// engine/platform/log.h
 void logError(const std::string& message);
 ```
 
@@ -604,15 +604,15 @@ A **declaration** ends with `;`. It promises that the function exists.
 
 A **definition** has a body in `{ }`. It keeps that promise.
 
-**Reading tip:** read the `.hpp` first. Often you need nothing else.
+**Reading tip:** read the `.h` first. Often you need nothing else.
 
 ---
 
 # `#include`
 
 ```cpp
-// engine/platform/log.cpp
-#include "platform/log.hpp"
+// engine/platform/log.cc
+#include "platform/log.h"
 #include <iostream>
 ```
 
@@ -622,10 +622,10 @@ A **definition** has a body in `{ }`. It keeps that promise.
 The compiler pastes the text of that file in this place. An **include guard** makes sure that a header is pasted only once:
 
 ```cpp
-// engine/platform/log.hpp
-#ifndef LEAGUE_ENGINE_PLATFORM_LOG_HPP_   // if this name is not defined yet...
-#define LEAGUE_ENGINE_PLATFORM_LOG_HPP_   // ...define it, and read on
-#endif  // LEAGUE_ENGINE_PLATFORM_LOG_HPP_   (the last line of the file)
+// engine/platform/log.h
+#ifndef LEAGUE_ENGINE_PLATFORM_LOG_H_   // if this name is not defined yet...
+#define LEAGUE_ENGINE_PLATFORM_LOG_H_   // ...define it, and read on
+#endif  // LEAGUE_ENGINE_PLATFORM_LOG_H_   (the last line of the file)
 ```
 
 **If you copy a header, change the name.** Other projects may use `#pragma once` instead: shorter, but not standard C++.
@@ -637,7 +637,7 @@ The compiler pastes the text of that file in this place. An **include guard** ma
 Sometimes a header only says that a type **exists**:
 
 ```cpp
-// engine/services/assets.hpp
+// engine/services/assets.h
 class Audio;
 class Renderer;
 class Texture;
@@ -648,7 +648,7 @@ That is enough for a reference or a pointer. The details are in another file.
 
 **In your own code, avoid them where you can, and use `#include`.** That is also the advice of the Google style guide.
 
-The engine does use a few in its headers. They make building faster, and keep its parts separate: a game that includes `assets.hpp` does not get all of `audio.hpp` too.
+The engine does use a few in its headers. They make building faster, and keep its parts separate: a game that includes `assets.h` does not get all of `audio.h` too.
 
 ---
 
@@ -661,7 +661,7 @@ The engine does use a few in its headers. They make building faster, and keep it
 | in front of a variable inside a function | made once, and then kept |
 
 ```cpp
-// engine/services/renderer.hpp
+// engine/services/renderer.h
 static float textWidth(const std::string& text, float scale);
 ```
 
@@ -697,7 +697,7 @@ A `struct` is the same thing, except that everything is public unless we say oth
 # `const` after a function
 
 ```cpp
-// engine/services/input.hpp
+// engine/services/input.h
 bool down(const std::string& action) const;
 ```
 
@@ -715,7 +715,7 @@ So asking whether a key is down can never change the `Input`.
 A **constructor** has the same name as the class. It runs when an object is made.
 
 ```cpp
-// engine/services/assets.cpp
+// engine/services/assets.cc
 Assets::Assets(Renderer& r, Audio& a, std::filesystem::path f)
     : renderer(r), audio(a), folder(std::move(f)) {}
 ```
@@ -733,7 +733,7 @@ Assets::Assets(Renderer& r, Audio& a, std::filesystem::path f)
 A **destructor** has a `~` in its name. It runs automatically when the object goes away.
 
 ```cpp
-// engine/platform/window.cpp
+// engine/platform/window.cc
 Window::~Window() {
     SDL_DestroyWindow(window);
     SDL_Quit();
@@ -753,27 +753,27 @@ You never call it yourself. When does an object go away?
 # `Engine::step` or `engine.step()`?
 
 ```cpp
-// engine/core/engine.cpp
+// engine/core/engine.cc
 void Engine::step() {
 ```
 
 `Engine::` says that this is the body of a function from the class `Engine`.
 
 ```cpp
-// tests/test_platformer.cpp
+// tests/test_platformer.cc
 engine.step();
 ```
 
 `engine.` **calls** the function on one particular object.
 
-Inside a member function, other members need no prefix. If you see a name such as `scene` that was never declared in the function, look in the `.hpp` file.
+Inside a member function, other members need no prefix. If you see a name such as `scene` that was never declared in the function, look in the `.h` file.
 
 ---
 
 # Classes made of classes
 
 ```cpp
-// engine/core/engine.hpp
+// engine/core/engine.h
 Window window;
 Renderer renderer;
 Input input;
@@ -813,7 +813,7 @@ The constructor takes it, and the destructor gives it back. This is known as **R
 # `std::unique_ptr`: the only owner
 
 ```cpp
-// engine/core/engine.hpp
+// engine/core/engine.h
 std::unique_ptr<Scene> scene;
 ```
 
@@ -823,7 +823,7 @@ Read `< >` as "of": a unique pointer **of** a `Scene`.
 - When it goes away, it deletes the scene for you.
 
 ```cpp
-// samples/pong/pong.cpp
+// samples/pong/pong.cc
 if (services.input.pressed("confirm")) changeTo(std::make_unique<PlayScene>());
 ```
 
@@ -846,7 +846,7 @@ In the engine's own code, a plain pointer usually means "borrowed". So you do no
 # `= delete`: no copies
 
 ```cpp
-// engine/platform/window.hpp
+// engine/platform/window.h
 Window(const Window&) = delete;
 Window& operator=(const Window&) = delete;
 ```
@@ -881,7 +881,7 @@ Some things must never have two owners, so they **cannot** be copied: a `unique_
 # `std::move`: hand it over
 
 ```cpp
-// engine/core/engine.cpp
+// engine/core/engine.cc
 scene = std::move(next);
 ```
 
@@ -905,7 +905,7 @@ Whoever receives it does the real moving.
 It also has nothing to do with moving things around on the screen!
 
 ```cpp
-// samples/pong/pong.cpp
+// samples/pong/pong.cc
 b.transform.position += velocity * dt;
 ```
 
@@ -954,7 +954,7 @@ You may use the variable again after giving it a new value: `coin = Entity{};`
 **When it has no name.** Nobody else could be using it, so C++ moves it by itself:
 
 ```cpp
-// samples/pong/pong.cpp
+// samples/pong/pong.cc
 if (services.input.pressed("confirm")) changeTo(std::make_unique<PlayScene>());
 ```
 
@@ -963,7 +963,7 @@ if (services.input.pressed("confirm")) changeTo(std::make_unique<PlayScene>());
 **When a copy would work too.** Here it only saves a little time:
 
 ```cpp
-// samples/pong/pong.cpp
+// samples/pong/pong.cc
 explicit TitleScene(std::string m) : message(std::move(m)) {
 ```
 
@@ -976,7 +976,7 @@ explicit TitleScene(std::string m) : message(std::move(m)) {
 **You can skip this slide and the next one.** Most code never needs them.
 
 ```cpp
-// engine/world/entity.hpp
+// engine/world/entity.h
 BodyHandle(BodyHandle&& other) noexcept;
 ```
 
@@ -994,7 +994,7 @@ This is a **move constructor**. It makes a new object out of an old one, and it 
 # Advanced: what moving really does
 
 ```cpp
-// engine/world/world.cpp
+// engine/world/world.cc
 BodyHandle::BodyHandle(BodyHandle&& other) noexcept
     : id(std::exchange(other.id, b2_nullBodyId)) {}
 ```
@@ -1016,7 +1016,7 @@ Without step 2, both would destroy body 7, and that is a serious mistake.
 # Decipher this (3)
 
 ```cpp
-// engine/world/world.cpp
+// engine/world/world.cc
 EntityId World::spawn(Entity entity) {
     entity.id = nextId++;
     ...
@@ -1060,7 +1060,7 @@ auto howMany = scores.size();   // 3
 This is the one you will meet most often:
 
 ```cpp
-// engine/world/world.hpp
+// engine/world/world.h
 std::vector<Entity> active;
 std::vector<Entity> pending;
 ```
@@ -1070,7 +1070,7 @@ std::vector<Entity> pending;
 # Going through a list
 
 ```cpp
-// engine/core/engine.cpp
+// engine/core/engine.cc
 for (Entity& e : world.entities()) e.previous = e.transform;
 ```
 
@@ -1097,7 +1097,7 @@ bool held = keysDown.contains(42);   // true
 A map is like a dictionary: you look up a **key**, and find a **value**.
 
 ```cpp
-// engine/script/scripts.cpp
+// engine/script/scripts.cc
 s.errors[source] = message;
 ```
 
@@ -1108,7 +1108,7 @@ s.errors[source] = message;
 # `auto`: work out the type yourself
 
 ```cpp
-// engine/platform/clock.hpp
+// engine/platform/clock.h
 const auto now = std::chrono::steady_clock::now();
 ```
 
@@ -1121,7 +1121,7 @@ It is used when the real type is long, or obvious, or of no interest to a reader
 # Looking something up safely
 
 ```cpp
-// engine/services/input.cpp
+// engine/services/input.cc
 const auto found = bindings.find(action);
 if (found == bindings.end()) return false;
 ```
@@ -1139,7 +1139,7 @@ After that, use `->` as you would with a pointer:
 # Two names at once
 
 ```cpp
-// engine/services/input.cpp
+// engine/services/input.cc
 for (const auto& [action, keys] : bindings)
 ```
 
@@ -1155,7 +1155,7 @@ This is called a **structured binding**.
 # `std::optional`: maybe a value
 
 ```cpp
-// engine/world/entity.hpp
+// engine/world/entity.h
 std::optional<Sprite> sprite;
 std::optional<Body> body;
 std::optional<Script> script;
@@ -1164,7 +1164,7 @@ std::optional<Script> script;
 Some entities have a sprite, and some do not. Always check first:
 
 ```cpp
-// engine/systems/sprites.cpp
+// engine/systems/sprites.cc
 if (e.sprite) e.sprite->time += dt;
 ```
 
@@ -1192,7 +1192,7 @@ int six = twice(3);
 # Handing a lambda to a function
 
 ```cpp
-// engine/world/world.cpp
+// engine/world/world.cc
 std::erase_if(active, [](const Entity& e) { return !e.alive; });
 ```
 
@@ -1207,7 +1207,7 @@ So: **remove everyone who is not alive.**
 # Decipher this (4)
 
 ```cpp
-// engine/services/input.cpp
+// engine/services/input.cc
 return std::ranges::any_of(found->second, [&](int key) { return keysDown.contains(key); });
 ```
 
@@ -1238,7 +1238,7 @@ return std::ranges::any_of(found->second, [&](int key) { return keysDown.contain
 # Inheritance: a kind of
 
 ```cpp
-// samples/pong/pong.cpp
+// samples/pong/pong.cc
 class PlayScene : public Scene {
 ```
 
@@ -1253,19 +1253,19 @@ Private parts stay hidden, even from a child class. `protected` parts can be use
 The engine offers an empty function, and a game fills it in:
 
 ```cpp
-// engine/core/scene.hpp
+// engine/core/scene.h
 virtual void update(Services&, float) {}
 ```
 
 ```cpp
-// samples/pong/pong.cpp
+// samples/pong/pong.cc
 void update(Services& services, float dt) override {
 ```
 
 The engine only knows that it has **some** kind of scene:
 
 ```cpp
-// engine/core/engine.cpp
+// engine/core/engine.cc
 scene->update(services, stepTime);
 ```
 
@@ -1276,7 +1276,7 @@ Because `update` is `virtual`, **Pong's** version runs.
 # Exceptions: when things go wrong
 
 ```cpp
-// engine/script/bindings.cpp
+// engine/script/bindings.cc
 throw std::runtime_error("there is no entity " + std::to_string(id) + " (was it destroyed?)");
 ```
 
@@ -1306,7 +1306,7 @@ float right = static_cast<float>(a) / b;       // 2.5
 
 It is long on purpose, so that you notice it.
 
-`reinterpret_cast` is the dangerous relative. Only `physics.cpp` uses it, in two small functions.
+`reinterpret_cast` is the dangerous relative. Only `physics.cc` uses it, in two small functions.
 
 ---
 
@@ -1325,14 +1325,14 @@ float f = larger<float>(1.5f, 2.5f);
 
 `T` stands for a type that is chosen later. The compiler makes a version for each type you use.
 
-In the engine: `readField<float>(...)`, in `engine/script/script_state.hpp`.
+In the engine: `readField<float>(...)`, in `engine/script/script_state.h`.
 
 ---
 
 # Functions as values
 
 ```cpp
-// engine/core/engine.hpp
+// engine/core/engine.h
 int runGame(Config config, std::unique_ptr<Scene> (*makeFirstScene)(), int argc, char** argv);
 ```
 
@@ -1343,7 +1343,7 @@ The odd part in the middle is a **function pointer**. Read it from the name outw
 - `std::unique_ptr<Scene>` ...that returns a scene.
 
 ```cpp
-// samples/pong/main.cpp
+// samples/pong/main.cc
 return eng::runGame(config, makePong, argc, argv);
 ```
 
@@ -1354,13 +1354,13 @@ There are no `( )` after `makePong`. We hand over the function, and do not call 
 # Macros
 
 ```cpp
-// tests/test_math.cpp
+// tests/test_math.cc
 CHECK(normalize({0, 0}).x == 0);
 ```
 
 `CHECK` and `TEST` are not normal functions. They are **macros**, made with `#define`: text that is replaced before the compiler sees it.
 
-In this project, only the tests define macros. They are explained in `tests/check.hpp`.
+In this project, only the tests define macros. They are explained in `tests/check.h`.
 
 To read a test, you only need to know: **CHECK reports a failure if this is not true.**
 
@@ -1387,7 +1387,7 @@ Do not try to understand every line the first time. Nobody does.
 # The heart of the engine
 
 ```cpp
-// engine/core/engine.cpp
+// engine/core/engine.cc
 for (Entity& e : world.entities()) e.previous = e.transform;
 ...
 scene->update(services, stepTime);
@@ -1420,7 +1420,7 @@ This happens 60 times a second. You can now read every line of it!
 # Decipher this (5)
 
 ```cpp
-// samples/pong/pong.cpp
+// samples/pong/pong.cc
 const auto push = separation(boxOf(b), boxOf(paddle));
 ...
 const bool approaching = velocity.x * (paddle.transform.position.x - b.transform.position.x) > 0;
@@ -1450,7 +1450,7 @@ b.transform.position += *push;
 # Decipher this (6)
 
 ```cpp
-// engine/services/assets.cpp
+// engine/services/assets.cc
 const Texture* Assets::texture(const std::string& file) {
     auto found = textures.find(file);
     if (found == textures.end())
@@ -1486,17 +1486,17 @@ const Texture* Assets::texture(const std::string& file) {
 # From source code to a program
 
 ```text
-pong.cpp    --compile-->  pong.o    --+
-main.cpp    --compile-->  main.o    --+--link-->  pong
-engine.cpp  --compile-->  engine.o  --+
+pong.cc    --compile-->  pong.o    --+
+main.cc    --compile-->  main.o    --+--link-->  pong
+engine.cc  --compile-->  engine.o  --+
 ```
 
 There are two steps:
 
-1. **Compiling** turns each `.cpp` file into machine code, called an **object file**. Every `.cpp` file is compiled on its own.
+1. **Compiling** turns each `.cc` file into machine code, called an **object file**. Every `.cc` file is compiled on its own.
 2. **Linking** joins the object files and libraries into one program.
 
-Headers are not compiled on their own. They are pasted into the `.cpp` files that include them.
+Headers are not compiled on their own. They are pasted into the `.cc` files that include them.
 
 ---
 
@@ -1505,8 +1505,8 @@ Headers are not compiled on their own. They are pasted into the `.cpp` files tha
 A program with two source files:
 
 ```bash
-clang++ -std=c++20 -c greet.cpp -o greet.o
-clang++ -std=c++20 -c main.cpp -o main.o
+clang++ -std=c++20 -c greet.cc -o greet.o
+clang++ -std=c++20 -c main.cc -o main.o
 clang++ greet.o main.o -o hello
 ```
 
@@ -1528,8 +1528,8 @@ It knows which file is made from which others. So it can:
 
 | You change | It compiles again |
 |---|---|
-| `pong.cpp` | that one file, and then links the programs that use it |
-| `vec2.hpp` | every `.cpp` file that includes it, even through another header |
+| `pong.cc` | that one file, and then links the programs that use it |
+| `vec2.h` | every `.cc` file that includes it, even through another header |
 
 That is one more reason to include only what you need.
 
@@ -1539,14 +1539,14 @@ That is one more reason to include only what you need.
 
 | Error | From | Look for |
 |---|---|---|
-| `'math/vec3.hpp' file not found` | the compiler | a wrong path in an `#include` |
+| `'math/vec3.h' file not found` | the compiler | a wrong path in an `#include` |
 | `expected ';'` | the compiler | a mistake in that file |
 | `undefined symbol: Engine::step()` | the linker | a function that was promised, but has no body |
 | `duplicate symbol` | the linker | the same function defined in two files |
 
 The compiler sees one file at a time, so it believes every declaration. Only the **linker** finds out that a body is missing.
 
-A common cause: you wrote a new `.cpp` file, but did not add it to the build.
+A common cause: you wrote a new `.cc` file, but did not add it to the build.
 
 ---
 
@@ -1614,7 +1614,7 @@ ctest --preset debug            # 3. Run the tests.
 ```
 
 - The first configure downloads the libraries, so you need the internet.
-- After changing a `.cpp` or `.hpp` file, only step 2 is needed.
+- After changing a `.cc` or `.h` file, only step 2 is needed.
 - After changing `CMakeLists.txt`, step 2 is enough too. It notices, and configures again.
 
 Then play:
@@ -1634,7 +1634,7 @@ project(Hello LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(hello main.cpp greet.cpp)
+add_executable(hello main.cc greet.cc)
 ```
 
 1. The oldest CMake that will do.
@@ -1674,7 +1674,7 @@ add_library(engine STATIC
 
 ```cmake
 # CMakeLists.txt
-add_executable(pong samples/pong/main.cpp samples/pong/pong.cpp)
+add_executable(pong samples/pong/main.cc samples/pong/pong.cc)
 ```
 
 A **target** is something to be made. Our main ones:
@@ -1701,7 +1701,7 @@ target_link_libraries(pong PRIVATE engine)
 target_include_directories(engine PUBLIC engine)
 ```
 
-"Look for headers in the `engine` folder." That is why we can write `#include "math/vec2.hpp"`.
+"Look for headers in the `engine` folder." That is why we can write `#include "math/vec2.h"`.
 
 ---
 
@@ -1720,7 +1720,7 @@ They answer the question: who needs this?
 target_link_libraries(engine PUBLIC box2d PRIVATE SDL3::SDL3 sol2_headers PUBLIC project_options)
 ```
 
-Our headers include Box2D, so games need it too: `PUBLIC`. SDL is only used in the engine's `.cpp` files: `PRIVATE`.
+Our headers include Box2D, so games need it too: `PUBLIC`. SDL is only used in the engine's `.cc` files: `PRIVATE`.
 
 ---
 
@@ -1766,13 +1766,13 @@ cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug -DENGINE_SANITIZE=ON
 
 # Adding a file
 
-You have written `engine/systems/particles.cpp`. Add it to the list:
+You have written `engine/systems/particles.cc`. Add it to the list:
 
 ```cmake
 add_library(engine STATIC
     ...
-    engine/systems/sprites.cpp
-    engine/systems/particles.cpp      # New!
+    engine/systems/sprites.cc
+    engine/systems/particles.cc      # New!
     ...
 ```
 
@@ -1788,7 +1788,7 @@ Then build as usual.
 Copy the folder `samples/starter`, call it `samples/mygame`, and add this to `CMakeLists.txt`:
 
 ```cmake
-add_executable(mygame samples/mygame/main.cpp)
+add_executable(mygame samples/mygame/main.cc)
 target_link_libraries(mygame PRIVATE engine)
 target_compile_definitions(mygame PRIVATE
     GAME_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/samples/mygame")
@@ -1809,7 +1809,7 @@ The last command in the first box gives your code the word `GAME_FOLDER`, which 
 
 1. Read the **first** error, not the last.
 2. Ask which step failed: configuring, compiling, or linking?
-3. Check that a new `.cpp` file is on the list in `CMakeLists.txt`.
+3. Check that a new `.cc` file is on the list in `CMakeLists.txt`.
 4. If nothing makes sense, configure from the beginning:
 
 ```bash
@@ -1895,7 +1895,7 @@ This is a good pattern. The options are written once, and the engine, the games 
 | You see | Read it as |
 |---|---|
 | compile / link | translate one file / join the pieces |
-| object file (`.o`) | one translated `.cpp` file |
+| object file (`.o`) | one translated `.cc` file |
 | configure | let CMake make the plan |
 | target | something to be built |
 | `add_executable` / `add_library` | make a program / make a library |
@@ -1926,12 +1926,12 @@ The exact words differ a little from compiler to compiler.
 
 Read the files in this order:
 
-1. `engine/math/vec2.hpp`
-2. `engine/math/shapes.hpp`
-3. `engine/platform/window.hpp`, then `window.cpp`
-4. `samples/pong/pong.cpp`
-5. `engine/core/engine.cpp`
+1. `engine/math/vec2.h`
+2. `engine/math/shapes.h`
+3. `engine/platform/window.h`, then `window.cc`
+4. `samples/pong/pong.cc`
+5. `engine/core/engine.cc`
 
 The README has the full reading order, and a table that shows where each idea is explained.
 
-**Best of all:** change a number in `pong.cpp`, build it, and see what happens.
+**Best of all:** change a number in `pong.cc`, build it, and see what happens.

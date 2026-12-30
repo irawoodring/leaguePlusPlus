@@ -195,7 +195,7 @@ Read the **first** error, not the last. The later ones are often caused by it.
 | `Failed to clone repository` | The libraries could not be downloaded. Check your connection, and try again. Some school networks block this, so try another one. |
 | SDL could not find X11 or Wayland (Linux) | Some of the packages are missing. Install the long list above, and run `cmake --fresh --preset debug`. |
 | `cannot open file 'pong.exe'` (Windows) | The game is still running. Close it, and build again. |
-| `undefined symbol`, `undefined reference` or `unresolved external symbol` | You have added a `.cpp` file, but it is not on the list in `CMakeLists.txt`. |
+| `undefined symbol`, `undefined reference` or `unresolved external symbol` | You have added a `.cc` file, but it is not on the list in `CMakeLists.txt`. |
 | The cache "is different than the directory" | You have moved the project. Delete the `build` folder, and start again from `cmake --preset debug`. |
 | The program stops with `ERROR: AddressSanitizer` | The build is fine! This is a mistake in the C++ code. Look for the first line that names one of your files. |
 

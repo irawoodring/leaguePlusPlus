@@ -6,14 +6,14 @@
 # These tests FAIL until you have done the assignment. That is their job. So we
 # do not give them to CTest, which should only ever show real problems.
 
-# One program for all of the assignments. It borrows main.cpp and check.hpp from
+# One program for all of the assignments. It borrows main.cc and check.h from
 # the engine's own tests, and Pong's scenes from the sample.
 add_executable(assignment_tests
-    ${PROJECT_SOURCE_DIR}/tests/main.cpp
-    tests/test_assignment1.cpp
-    tests/test_assignment2.cpp
-    tests/test_assignment3.cpp
-    ${PROJECT_SOURCE_DIR}/samples/pong/pong.cpp)
+    ${PROJECT_SOURCE_DIR}/tests/main.cc
+    tests/test_assignment1.cc
+    tests/test_assignment2.cc
+    tests/test_assignment3.cc
+    ${PROJECT_SOURCE_DIR}/samples/pong/pong.cc)
 target_link_libraries(assignment_tests PRIVATE engine)
 target_include_directories(assignment_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/tests

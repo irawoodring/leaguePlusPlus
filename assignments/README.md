@@ -25,7 +25,7 @@ tests fail. That is normal: they describe what you still have to do. A failure
 looks like this:
 
 ```text
-test_assignment1.cpp:115: failed: std::max(lostByPlayer, lostByComputer) == 3
+test_assignment1.cc:115: failed: std::max(lostByPlayer, lostByComputer) == 3
 FAIL  assignment1.the_first_to_three_points_wins
 ```
 

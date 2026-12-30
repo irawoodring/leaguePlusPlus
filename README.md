@@ -59,12 +59,12 @@ but you can read them as an ordinary Markdown file too.
 
 You do not need to understand everything at once. Each step builds on the last.
 
-1. `engine/math/vec2.hpp`: the basics of C++, in the smallest useful file.
-2. `engine/math/shapes.hpp`: rectangles, and a collision test written by hand.
+1. `engine/math/vec2.h`: the basics of C++, in the smallest useful file.
+2. `engine/math/shapes.h`: rectangles, and a collision test written by hand.
 3. `engine/platform/`: `log`, then `window` (constructors, destructors and
    ownership), then `clock`.
-4. `samples/pong/pong.cpp`: a complete game. Skip what you do not know yet.
-5. `engine/core/engine.cpp`: `Engine::run()` and `Engine::step()`, the main loop.
+4. `samples/pong/pong.cc`: a complete game. Skip what you do not know yet.
+5. `engine/core/engine.cc`: `Engine::run()` and `Engine::step()`, the main loop.
 6. `engine/services/`: drawing, input, sound and files.
 7. `engine/world/`: entities and components.
 8. `engine/systems/`: physics and sprites.
@@ -75,26 +75,26 @@ You do not need to understand everything at once. Each step builds on the last.
 
 | Idea | File |
 |---|---|
-| Headers, `#include`, `struct`, `const`, references, operator overloading | `engine/math/vec2.hpp` |
-| `std::optional` | `engine/math/shapes.hpp` |
-| Header and source files | `engine/platform/log.hpp` |
-| Classes, constructors, destructors, ownership (RAII), pointers | `engine/platform/window.hpp` |
-| Exceptions (`throw`) | `engine/platform/window.cpp` |
-| `auto` | `engine/platform/clock.hpp` |
-| `std::unique_ptr` | `engine/services/renderer.hpp` |
-| `std::vector`, `std::map`, `std::set` | `engine/services/input.hpp` |
-| Lambdas, range-based `for`, `switch` | `engine/services/input.cpp` |
-| Caching, dependency injection | `engine/services/assets.hpp` |
-| Composition, enums | `engine/world/entity.hpp` |
-| Copying and moving, `std::move`, `&&` | `BodyHandle` in `engine/world/entity.hpp`, then `world.cpp` |
-| Binary search | `engine/world/world.cpp` |
-| Inheritance and virtual functions | `engine/core/scene.hpp` |
-| The game loop and the fixed timestep | `engine/core/engine.cpp` |
-| Templates, and Lua's tables | `engine/script/script_state.hpp` |
+| Headers, `#include`, `struct`, `const`, references, operator overloading | `engine/math/vec2.h` |
+| `std::optional` | `engine/math/shapes.h` |
+| Header and source files | `engine/platform/log.h` |
+| Classes, constructors, destructors, ownership (RAII), pointers | `engine/platform/window.h` |
+| Exceptions (`throw`) | `engine/platform/window.cc` |
+| `auto` | `engine/platform/clock.h` |
+| `std::unique_ptr` | `engine/services/renderer.h` |
+| `std::vector`, `std::map`, `std::set` | `engine/services/input.h` |
+| Lambdas, range-based `for`, `switch` | `engine/services/input.cc` |
+| Caching, dependency injection | `engine/services/assets.h` |
+| Composition, enums | `engine/world/entity.h` |
+| Copying and moving, `std::move`, `&&` | `BodyHandle` in `engine/world/entity.h`, then `world.cc` |
+| Binary search | `engine/world/world.cc` |
+| Inheritance and virtual functions | `engine/core/scene.h` |
+| The game loop and the fixed timestep | `engine/core/engine.cc` |
+| Templates, and Lua's tables | `engine/script/script_state.h` |
 | Writing a script in Lua | `samples/platformer/scripts/player.lua` |
 | Making a level | `samples/platformer/levels/level1.lua` |
-| Beginning a game of your own | `samples/starter/main.cpp`, or `samples/starter_lua/scripts/player.lua` |
-| Tests and macros | `tests/check.hpp` |
+| Beginning a game of your own | `samples/starter/main.cc`, or `samples/starter_lua/scripts/player.lua` |
+| Tests and macros | `tests/check.h` |
 | CMake, libraries and linking | `CMakeLists.txt` |
 
 ## How it fits together
@@ -143,7 +143,7 @@ Please do the same in code that you add:
 - Every class says what it is for, and how to use it.
 - Every function in a header says what it does, starting with a verb: "Returns the
   size", "Opens a window". A few very similar functions may share one comment.
-- Comments beside the code in a `.cpp` file explain how it works, and why.
+- Comments beside the code in a `.cc` file explain how it works, and why.
 - Comments are full sentences, and lines of comments stop at 80 columns.
 
 There is one deliberate difference. Google says not to explain what the code
