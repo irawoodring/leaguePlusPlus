@@ -20,24 +20,21 @@
 // which is all we need here.
 #include <box2d/id.h>
 
-#include <cstdint>
 #include <map>
 #include <optional>
 #include <string>
 
 #include "math/shapes.h"
+#include "services/texture.h"
 
-namespace eng {
-
-// Only used as a pointer below, so the name is enough.
-class Texture;
+namespace league {
 
 // Entities are named by number, never by pointer: an id can safely outlive the
 // entity it refers to. Zero means "no entity". Ids are never reused.
 //
-// "using" gives a type a second name. An EntityId is only a whole number (of 32
-// bits, never negative), but the name tells the reader what it is for.
-using EntityId = std::uint32_t;
+// "using" gives a type a second name. An EntityId is only a whole number, but
+// the name tells the reader what it is for.
+using EntityId = int;
 
 // Where something is, and how far it is turned. Every entity has one.
 struct Transform {
@@ -133,7 +130,7 @@ public:
     BodyHandle() = default;
 
     // Takes ownership of a body that Box2D has just created.
-    explicit BodyHandle(b2BodyId bodyId) : id(bodyId) {}
+    explicit BodyHandle(b2BodyId bodyId) : id_(bodyId) {}
 
     // Destroys the body in Box2D's world, if there is one.
     ~BodyHandle();
@@ -173,11 +170,11 @@ public:
 
     // Returns Box2D's id for the body. It has no value if the body has not been
     // created yet, and exists() tells you which.
-    b2BodyId get() const { return id; }
-    bool exists() const { return B2_IS_NON_NULL(id); }
+    b2BodyId id() const { return id_; }
+    bool exists() const { return B2_IS_NON_NULL(id_); }
 
 private:
-    b2BodyId id = b2_nullBodyId;
+    b2BodyId id_ = b2_nullBodyId;
 };
 
 // The component that lets an entity move and collide. Physics reads these
@@ -247,6 +244,6 @@ struct Entity {
     std::optional<Script> script;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_WORLD_ENTITY_H_

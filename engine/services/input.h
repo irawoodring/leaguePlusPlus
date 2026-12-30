@@ -24,11 +24,9 @@
 #include <vector>
 
 #include "math/vec2.h"
+#include "services/renderer.h"
 
-namespace eng {
-
-// Only used as a reference below, so the name is enough.
-class Renderer;
+namespace league {
 
 // Tells a game what the player is doing. Games ask about actions ("jump"), not
 // keys, so the controls are easy to change in one place. Example:
@@ -40,6 +38,10 @@ class Input {
 public:
     // Sets up the default controls. This is a constructor with no parameters.
     Input();
+
+    // There is only one player, so there is only one Input. See window.h.
+    Input(const Input&) = delete;
+    Input& operator=(const Input&) = delete;
 
     // Chooses which keys set off an action. Key names are SDL's, such as
     // "Space", "Left", "A" or "Return". The mouse buttons are "Mouse Left",
@@ -64,12 +66,12 @@ public:
     // picture. That is right for buttons and menus. For a place in the world,
     // ask the camera to convert it:
     //
-    //     const Vec2 target = world.camera.toWorld(services.input.mouse());
+    //     const Vec2 target = world.camera().toWorld(services.input.mouse());
     Vec2 mouse() const { return mousePosition; }
 
     // Returns true once the player has closed the window or pressed Escape. The
     // main loop checks this to know when to stop.
-    bool quitRequested() const { return quit; }
+    bool quit_requested() const { return quit; }
 
     // Asks the main loop to stop, as if the player had closed the window.
     void requestQuit() { quit = true; }
@@ -119,6 +121,6 @@ private:
     bool quit = false;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_SERVICES_INPUT_H_

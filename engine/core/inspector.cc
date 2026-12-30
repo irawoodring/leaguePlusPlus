@@ -13,7 +13,7 @@
 #include <limits>
 #include <numbers>
 
-namespace eng {
+namespace league {
 
 // Returns a number as text, with two digits after the point.
 //
@@ -45,7 +45,7 @@ static Vec2 clickSize(const Entity& e) {
 }
 
 void Inspector::select(World& world, Vec2 place) {
-    selected = 0;
+    selected_ = 0;
 
     // Look at everything, and keep the one with the highest layer. Things that
     // cannot be seen come last, behind every picture.
@@ -63,7 +63,7 @@ void Inspector::select(World& world, Vec2 place) {
         const int layer = e.sprite ? e.sprite->layer : std::numeric_limits<int>::min();
         if (layer >= highest) {
             highest = layer;
-            selected = e.id;
+            selected_ = e.id;
         }
     }
 }
@@ -71,11 +71,11 @@ void Inspector::select(World& world, Vec2 place) {
 // Every component adds its own lines. If you add a component to the engine,
 // describe it here too.
 std::vector<std::string> Inspector::describe(Scene& scene) const {
-    if (selected == 0) return {"Click something to inspect it"};
+    if (selected_ == 0) return {"Click something to inspect it"};
 
     // It may have been destroyed since it was chosen, for example by F3.
-    Entity* e = scene.world.find(selected);
-    if (!e) return {"Entity " + std::to_string(selected) + " is gone"};
+    Entity* e = scene.world().find(selected_);
+    if (!e) return {"Entity " + std::to_string(selected_) + " is gone"};
 
     // What every entity has. \" is how to write a quotation mark inside a text.
     std::vector<std::string> lines;
@@ -96,10 +96,10 @@ std::vector<std::string> Inspector::describe(Scene& scene) const {
 
         // Only things that can move have a speed, or stand on something.
         if (e->body->type != BodyType::Static)
-            lines.push_back("velocity: " + pair(scene.physics.velocity(*e)));
+            lines.push_back("velocity: " + pair(scene.physics().velocity(*e)));
         if (e->body->type == BodyType::Dynamic) {
-            const auto ground = scene.physics.ground(*e);
-            const Entity* below = ground ? scene.world.find(*ground) : nullptr;
+            const auto ground = scene.physics().ground(*e);
+            const Entity* below = ground ? scene.world().find(*ground) : nullptr;
             lines.push_back(below ? "standing on: " + std::to_string(below->id) + " \"" + below->tag + "\""
                                   : "standing on: nothing");
         }
@@ -111,7 +111,7 @@ std::vector<std::string> Inspector::describe(Scene& scene) const {
     }
 
     // The scene may know more. For a game in Lua, it adds the script's values.
-    for (const std::string& line : scene.describe(selected)) lines.push_back(line);
+    for (const std::string& line : scene.describe(selected_)) lines.push_back(line);
     return lines;
 }
 
@@ -121,8 +121,8 @@ void Inspector::draw(Scene& scene, Renderer& renderer) const {
     // The panel is on the right, unless the entity is there. Then it goes to
     // the left, so that you can see both.
     bool panelOnLeft = false;
-    if (const Entity* e = scene.world.find(selected)) {
-        panelOnLeft = scene.world.camera.toScreen(e->transform.position).x > renderer.screenSize().x / 2;
+    if (const Entity* e = scene.world().find(selected_)) {
+        panelOnLeft = scene.world().camera().toScreen(e->transform.position).x > renderer.screen_size().x / 2;
 
         // A frame around the entity, from corner to corner. drawBodies() does
         // it in the same way.
@@ -137,16 +137,16 @@ void Inspector::draw(Scene& scene, Renderer& renderer) const {
 
     // Everything has to fit on the screen. So cut off long lines, and leave out
     // the last ones if there are too many.
-    constexpr std::size_t longestLine = 38;
+    constexpr size_t longestLine = 38;
     constexpr float lineHeight = 20;
 
     // Below the message that says "PAUSED".
     constexpr float top = 40;
     std::vector<std::string> lines = describe(scene);
-    const auto room = static_cast<std::size_t>((renderer.screenSize().y - top - 16) / lineHeight);
+    const auto room = static_cast<size_t>((renderer.screen_size().y - top - 16) / lineHeight);
     if (lines.size() > room) {
         // At least one line, even in a tiny window.
-        lines.resize(std::max<std::size_t>(room, 1));
+        lines.resize(std::max<size_t>(room, 1));
         lines.back() = "... and more";
     }
 
@@ -158,7 +158,7 @@ void Inspector::draw(Scene& scene, Renderer& renderer) const {
     }
 
     // First the dark background, and then the text on top of it.
-    const float left = panelOnLeft ? 0 : renderer.screenSize().x - width;
+    const float left = panelOnLeft ? 0 : renderer.screen_size().x - width;
     const float height = static_cast<float>(lines.size()) * lineHeight + 12;
     renderer.fillScreenRect({left, top, width, height}, {0, 0, 0, 200});
     float y = top + 8;
@@ -168,4 +168,4 @@ void Inspector::draw(Scene& scene, Renderer& renderer) const {
     }
 }
 
-}  // namespace eng
+}  // namespace league

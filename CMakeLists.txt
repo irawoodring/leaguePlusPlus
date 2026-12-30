@@ -89,9 +89,9 @@ add_library(engine STATIC
 target_include_directories(engine PUBLIC engine)
 
 # LINKING joins the pieces of compiled code together. PUBLIC means that games
-# get to see this library too. SDL and Lua are PRIVATE, so a game cannot use
-# them by accident.
-target_link_libraries(engine PUBLIC box2d PRIVATE SDL3::SDL3 sol2_headers PUBLIC project_options)
+# get to see this library too. That is needed for every library that our headers
+# include. Lua is PRIVATE, so a game cannot use it by accident.
+target_link_libraries(engine PUBLIC box2d SDL3::SDL3 PRIVATE sol2_headers PUBLIC project_options)
 
 # An EXECUTABLE is a program that you can run. This is Pong.
 add_executable(pong samples/pong/main.cc samples/pong/pong.cc)

@@ -9,7 +9,7 @@
 
 #include <iostream>
 
-namespace eng {
+namespace league {
 
 // std::cout is the terminal's normal output. "<<" sends things to it, one after
 // another. std::endl ends the line, and makes sure that it appears immediately,
@@ -20,4 +20,4 @@ void logInfo(const std::string& message) { std::cout << "[info]  " << message <<
 // terminal, but other programs can tell the two apart.
 void logError(const std::string& message) { std::cerr << "[error] " << message << std::endl; }
 
-}  // namespace eng
+}  // namespace league

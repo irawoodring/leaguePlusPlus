@@ -14,7 +14,7 @@
 // stops you mixing up seconds and milliseconds.
 #include <chrono>
 
-namespace eng {
+namespace league {
 
 // Measures how much time has passed. Create one, and call restart() once per
 // picture:
@@ -50,6 +50,6 @@ private:
     std::chrono::steady_clock::time_point last = std::chrono::steady_clock::now();
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_PLATFORM_CLOCK_H_

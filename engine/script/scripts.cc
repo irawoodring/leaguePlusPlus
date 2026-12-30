@@ -14,7 +14,9 @@
 
 #include "script/scripts.h"
 
-// Headers from C++ itself come first, and then our own.
+// Then the headers of a library in C, those of C++ itself, and our own.
+#include <SDL3/SDL.h>
+
 #include <cmath>
 #include <cstdio>
 #include <stdexcept>
@@ -22,10 +24,14 @@
 #include "platform/log.h"
 #include "script/script_state.h"
 
-namespace eng {
+namespace league {
 
-// A short nickname, so that we can write fs::path.
-namespace fs = std::filesystem;
+// Returns when a file was last saved, or 0 if there is no such file. The number
+// is only useful for comparing it with another one.
+static int64_t whenSaved(const std::string& file) {
+    SDL_PathInfo info;
+    return SDL_GetPathInfo(file.c_str(), &info) ? info.modify_time : 0;
+}
 
 // Stops a script that has been busy for far too long, by raising a Lua error.
 // That ends the script, and not the engine.
@@ -58,12 +64,12 @@ static void report(ScriptState& s, const std::string& source, const std::string&
 
 // Runs a whole Lua file. All of our Lua files end with "return" and a table,
 // and that table is the result.
-sol::table loadTable(ScriptState& s, const fs::path& file) {
+sol::table loadTable(ScriptState& s, const std::string& file) {
     // Loading a file runs it, so it could contain an endless loop as well.
     limitInstructions(s);
     // "Safe" and "protected" calls return errors instead of ending the program.
     const sol::protected_function_result result =
-        s.lua.safe_script_file(file.string(), sol::script_pass_on_error);
+        s.lua.safe_script_file(file, sol::script_pass_on_error);
 
     // Turn a Lua error into a C++ exception. The functions that call this one
     // catch it, and report it.
@@ -71,7 +77,7 @@ sol::table loadTable(ScriptState& s, const fs::path& file) {
 
     // A common mistake is to forget the "return" on the last line of a script.
     if (result.get_type() != sol::type::table)
-        throw std::runtime_error(file.string() + " must return a table");
+        throw std::runtime_error(file + " must return a table");
     return result.get<sol::table>();
 }
 
@@ -110,9 +116,8 @@ static ScriptClass& findClass(ScriptState& s, const std::string& name) {
 
     // Start with an empty table, which loadClass() then fills.
     script.methods = s.lua.create_table();
-    script.file = s.folder / "scripts" / (name + ".lua");
-    std::error_code missing;  // no exception if the file does not exist (yet)
-    script.modified = fs::last_write_time(script.file, missing);
+    script.file = s.folder + "/scripts/" + name + ".lua";
+    script.modified = whenSaved(script.file);
     loadClass(s, name, script);
     return script;
 }
@@ -198,12 +203,12 @@ static void updateInstances(ScriptState& s) {
 }
 
 // This fills in the members of ScriptState by name, in order. The dots are not
-// a mistake: ".world = world" means "set the member called world".
+// a mistake: ".scene = scene" means "set the member called scene".
 //
 // std::move(folder) hands over the text of the path, to save a copy.
-Scripts::Scripts(Services services, World& world, Physics& physics, Color& background, fs::path folder)
-    : state(new ScriptState{.lua = {}, .services = services, .world = world, .physics = physics,
-                            .background = background, .folder = std::move(folder), .classes = {},
+Scripts::Scripts(Services services, Scene& scene, std::string folder)
+    : state(new ScriptState{.lua = {}, .services = services, .scene = scene, .world = scene.world(),
+                            .folder = std::move(folder), .classes = {},
                             .instances = {}, .hud = {}, .texts = {}, .errors = {}, .levelName = {}, .nextLevel = {}}) {
     // Lua's own functions come in groups. We choose which ones to offer.
     //
@@ -248,12 +253,12 @@ static std::vector<Entity> readMap(ScriptState& s, sol::table level, const sol::
     const sol::table rows = requireField<sol::table>(level, "rows");
     const sol::table legend = requireField<sol::table>(level, "legend");
 
-    // std::size_t is the type that C++ uses for sizes. It is never negative.
-    const std::size_t height = rows.size();
+    // size_t is the type that C++ uses for sizes. It is never negative.
+    const size_t height = rows.size();
     if (height == 0) throw std::runtime_error("the level has no rows");
 
     // All rows must be as long as the first one.
-    const std::size_t width = requireField<std::string>(rows, 1).size();
+    const size_t width = requireField<std::string>(rows, 1).size();
 
     // Store the size in the Lua table too. The player's script uses it to stop
     // the camera at the edges of the level.
@@ -268,7 +273,7 @@ static std::vector<Entity> readMap(ScriptState& s, sol::table level, const sol::
     //
     // Row 1 is the top of the map. The bottom-left tile is centred at (0.5,
     // 0.5).
-    for (std::size_t row = 1; row <= height; ++row) {
+    for (size_t row = 1; row <= height; ++row) {
         // Take one line of the map.
         const std::string line = requireField<std::string>(rows, row);
 
@@ -283,7 +288,7 @@ static std::vector<Entity> readMap(ScriptState& s, sol::table level, const sol::
 
         // A "while" loop suits us better than a "for" here, because we
         // sometimes move on by more than one column at a time.
-        std::size_t column = 0;
+        size_t column = 0;
         while (column < width) {
             // Text that is made of one copy of this letter.
             const std::string symbol(1, line[column]);
@@ -301,7 +306,7 @@ static std::vector<Entity> readMap(ScriptState& s, sol::table level, const sol::
 
             // Join neighbouring tiles into one long body. It is faster, and
             // things cannot catch on the joins.
-            std::size_t run = 1;
+            size_t run = 1;
 
             // Look at the recipe, to see whether it says "merge = true".
             const sol::table description = readField<sol::table>(prefabs, prefab, sol::lua_nil);
@@ -328,8 +333,8 @@ bool Scripts::loadLevel(const std::string& name) {
     s.levelName = name;  // even if it fails, so that R tries this level again
     try {
         // Do everything that could fail first...
-        sol::table level = loadTable(s, s.folder / "levels" / (name + ".lua"));
-        const sol::table prefabs = loadTable(s, s.folder / "prefabs.lua");
+        sol::table level = loadTable(s, s.folder + "/levels/" + name + ".lua");
+        const sol::table prefabs = loadTable(s, s.folder + "/prefabs.lua");
         std::vector<Entity> entities = readMap(s, level, prefabs);
 
         // Scripts can read these as the global variables "level" and "prefabs".
@@ -362,7 +367,7 @@ bool Scripts::loadLevel(const std::string& name) {
         // Start the scripts now, so the camera is in place before the next
         // picture. Then make it cut to the new level instead of sliding there.
         updateInstances(s);
-        s.world.camera.previousCenter = s.world.camera.center;
+        s.world.camera().previousCenter = s.world.camera().center;
         return true;
     } catch (const std::exception& e) {
         // The old level is still there, because we had not touched it yet.
@@ -495,9 +500,9 @@ std::vector<std::string> Scripts::describe(EntityId id) const {
 void Scripts::reloadChangedFiles() {
     ScriptState& s = *state;
     for (auto& [name, script] : s.classes) {
-        std::error_code failed;  // some editors delete the file briefly as they save
-        const auto modified = fs::last_write_time(script.file, failed);
-        if (failed || modified == script.modified) continue;
+        // Some editors delete the file briefly as they save. Then it is 0.
+        const int64_t modified = whenSaved(script.file);
+        if (modified == 0 || modified == script.modified) continue;
 
         // Remember the new time, or we would load the same file again and
         // again.
@@ -509,8 +514,8 @@ void Scripts::reloadChangedFiles() {
         // The script is good again, so let its entities have another try.
         for (auto& [id, instance] : s.instances)
             if (instance.className == name) instance.broken = false;
-        logInfo("Reloaded " + script.file.filename().string());
+        logInfo("Reloaded " + name + ".lua");
     }
 }
 
-}  // namespace eng
+}  // namespace league

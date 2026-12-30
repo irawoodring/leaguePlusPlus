@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <numbers>
 
-namespace eng {
+namespace league {
 
 // Scripts ask for "run" in every step while the player runs. If that started
 // the animation again each time, it would never get past its first picture.
@@ -156,4 +156,4 @@ void drawBodies(World& world, Renderer& renderer, float alpha) {
     }
 }
 
-}  // namespace eng
+}  // namespace league

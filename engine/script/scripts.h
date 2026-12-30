@@ -14,17 +14,16 @@
 
 #ifndef LEAGUE_ENGINE_SCRIPT_SCRIPTS_H_
 #define LEAGUE_ENGINE_SCRIPT_SCRIPTS_H_
-#include <filesystem>
 #include <map>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "core/scene.h"
 #include "services/services.h"
-#include "systems/physics.h"
 #include "world/world.h"
 
-namespace eng {
+namespace league {
 
 // One piece of text that a script has put on the screen with hud.text().
 //
@@ -39,9 +38,13 @@ struct HudText {
 
 // Everything the script layer remembers. It is defined in script_state.h.
 //
-// Compiling anything that touches Lua is slow. So this header only mentions the
-// name, and the details stay in the .cc files that need them. This trick is
-// called PIMPL, for "pointer to implementation".
+// This line is a FORWARD DECLARATION. It says "a type with this name exists",
+// and nothing more. That is enough to hold a pointer to one.
+//
+// Usually it is better to include the header. But compiling anything that
+// touches Lua is slow. So here we only mention the name, and the details stay
+// in the .cc files that need them. This trick is called PIMPL, for "pointer to
+// implementation".
 struct ScriptState;
 
 // Runs a game written in Lua. There is one of these for each scene that uses
@@ -56,11 +59,13 @@ struct ScriptState;
 // level with a mistake in it is not loaded at all, so the old level carries on.
 class Scripts {
 public:
-    // Starts Lua, and offers these parts of the scene to the scripts. All of
-    // them must outlive this object. "folder" is where the game's Lua files
-    // are.
-    Scripts(Services services, World& world, Physics& physics, Color& background,
-            std::filesystem::path folder);
+    // Starts Lua, and offers the scene to the scripts. The scene must outlive
+    // this object. "folder" is where the game's Lua files are.
+    Scripts(Services services, Scene& scene, std::string folder);
+
+    // There is one Lua, and it cannot be copied. See window.h.
+    Scripts(const Scripts&) = delete;
+    Scripts& operator=(const Scripts&) = delete;
 
     // Shuts Lua down. The body is in the .cc file, where ScriptState is known.
     ~Scripts();
@@ -108,6 +113,6 @@ private:
     std::unique_ptr<ScriptState> state;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_SCRIPT_SCRIPTS_H_

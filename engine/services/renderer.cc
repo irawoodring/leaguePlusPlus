@@ -19,7 +19,7 @@
 #include "platform/log.h"
 #include "platform/window.h"
 
-namespace eng {
+namespace league {
 
 // Texture is so small that it shares this file. The part after the colon stores
 // the pointer, and the empty { } means there is nothing else to do.
@@ -87,7 +87,7 @@ Renderer::Renderer(const Window& window)
     //
     // Wait for the screen before showing each picture, unless there is no
     // screen.
-    SDL_SetRenderVSync(renderer, window.isHeadless() ? 0 : 1);
+    SDL_SetRenderVSync(renderer, window.headless() ? 0 : 1);
 
     // Lets see-through colours mix with whatever is behind them.
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
@@ -289,4 +289,4 @@ bool Renderer::saveScreenshot(const std::string& path) {
     return ok;
 }
 
-}  // namespace eng
+}  // namespace league

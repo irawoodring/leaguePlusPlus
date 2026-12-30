@@ -30,7 +30,7 @@
 #include "services/input.h"
 #include "systems/sprites.h"
 
-namespace eng {
+namespace league {
 
 // Finds an entity that has to exist. If it does not, the script made a mistake,
 // and it gets an error instead of a crash.
@@ -132,14 +132,14 @@ static void bindWorld(ScriptState& s) {
     // Colours it. 255, 255, 255 is the normal look.
     world["tint"] = [&s](EntityId id, int r, int g, int b) {
         // A script might pass 300 or -5, so squeeze it into the range 0 to 255.
-        const auto channel = [](int v) { return static_cast<std::uint8_t>(std::clamp(v, 0, 255)); };
+        const auto channel = [](int v) { return static_cast<uint8_t>(std::clamp(v, 0, 255)); };
         needSprite(s, id).tint = {channel(r), channel(g), channel(b), 255};
     };
 
     // The colour behind everything. It stays until somebody changes it.
     //
     // In Lua:  world.background({ 20, 20, 40 })
-    world["background"] = [&s](const sol::table& color) { s.background = readColor(color); };
+    world["background"] = [&s](const sol::table& color) { s.scene.set_background(readColor(color)); };
 }
 
 // Gives Lua the "physics" table.
@@ -150,13 +150,13 @@ static void bindPhysics(ScriptState& s) {
     sol::table physics = s.lua.create_named_table("physics");
     physics["velocity"] = [&s](EntityId id) {
         // In Lua:  local vx, vy = physics.velocity(self.id)
-        const Vec2 v = s.physics.velocity(need(s, id));
+        const Vec2 v = s.scene.physics().velocity(need(s, id));
         return std::make_tuple(v.x, v.y);
     };
 
     // In Lua:  physics.set_velocity(self.id, 3, 0)
     physics["set_velocity"] = [&s](EntityId id, float x, float y) {
-        s.physics.setVelocity(need(s, id), {x, y});
+        s.scene.physics().setVelocity(need(s, id), {x, y});
     };
 
     // Changes only the sideways speed. Walking must not stop you from falling!
@@ -164,13 +164,13 @@ static void bindPhysics(ScriptState& s) {
         Entity& e = need(s, id);
 
         // The new x, together with the y that it already had.
-        s.physics.setVelocity(e, {x, s.physics.velocity(e).y});
+        s.scene.physics().setVelocity(e, {x, s.scene.physics().velocity(e).y});
     };
 
     // And this changes only the vertical speed, for jumping.
     physics["set_velocity_y"] = [&s](EntityId id, float y) {
         Entity& e = need(s, id);
-        s.physics.setVelocity(e, {s.physics.velocity(e).x, y});
+        s.scene.physics().setVelocity(e, {s.scene.physics().velocity(e).x, y});
     };
 
     // In Lua:  physics.impulse(self.id, 0, 5)
@@ -178,16 +178,16 @@ static void bindPhysics(ScriptState& s) {
     // Unlike set_velocity, this ADDS to the speed that is already there.
     //
     // A sudden push.
-    physics["impulse"] = [&s](EntityId id, float x, float y) { s.physics.impulse(need(s, id), {x, y}); };
+    physics["impulse"] = [&s](EntityId id, float x, float y) { s.scene.physics().impulse(need(s, id), {x, y}); };
 
     // In Lua:  physics.teleport(self.id, self.start_x, self.start_y)
-    physics["teleport"] = [&s](EntityId id, float x, float y) { s.physics.teleport(need(s, id), {x, y}); };
+    physics["teleport"] = [&s](EntityId id, float x, float y) { s.scene.physics().teleport(need(s, id), {x, y}); };
     // The id of whatever this entity is standing on, or nil in the air.
     physics["ground"] = [&s](EntityId id) -> sol::optional<EntityId> {
         // In Lua:  if physics.ground(self.id) then ... end
         //
         // In Lua, nil counts as false, and any number counts as true.
-        const auto ground = s.physics.ground(need(s, id));
+        const auto ground = s.scene.physics().ground(need(s, id));
         // Skip something destroyed earlier in this step: its body still exists.
         if (ground && s.world.find(*ground)) return *ground;
         return sol::nullopt;
@@ -201,7 +201,7 @@ static void bindPhysics(ScriptState& s) {
         // In Lua, to look 2 metres to the right:
         //
         //     local id = physics.raycast(x, y, 2, 0)
-        const auto hit = s.physics.raycast({x, y}, {dx, dy});
+        const auto hit = s.scene.physics().raycast({x, y}, {dx, dy});
         if (hit && s.world.find(hit->entity)) {
             results.push_back({s.lua, sol::in_place, hit->entity});
 
@@ -245,7 +245,7 @@ void bindEngine(ScriptState& s) {
         // Turn the Lua list into a C++ one. Lua counts from 1.
         const sol::table list = keys.as<sol::table>();
         std::vector<std::string> names;
-        for (std::size_t i = 1; i <= list.size(); ++i) names.push_back(requireField<std::string>(list, i));
+        for (size_t i = 1; i <= list.size(); ++i) names.push_back(requireField<std::string>(list, i));
         if (!s.services.input.bind(action, names))
             throw std::runtime_error("there is no such key for the action '" + action + "'");
     };
@@ -255,7 +255,7 @@ void bindEngine(ScriptState& s) {
     //
     // In Lua:  local x, y = input.mouse()
     input["mouse"] = [&s] {
-        const Vec2 p = s.world.camera.toWorld(s.services.input.mouse());
+        const Vec2 p = s.world.camera().toWorld(s.services.input.mouse());
         return std::make_tuple(p.x, p.y);
     };
 
@@ -266,7 +266,7 @@ void bindEngine(ScriptState& s) {
     // and otherwise 1.
     audio["play"] = [&s](const std::string& file, sol::optional<float> volume) {
         // If the file could not be loaded, this is null, and we stay silent.
-        if (const Sound* sound = s.services.assets.sound(file))
+        if (const Sound* sound = s.services.assets.GetSound(file))
             s.services.audio.play(*sound, volume.value_or(1.0f));
     };
 
@@ -275,7 +275,7 @@ void bindEngine(ScriptState& s) {
     // Repeats until audio.stop_music() is called. Doing this again with the
     // same file only changes the volume.
     audio["play_music"] = [&s](const std::string& file, sol::optional<float> volume) {
-        if (const Sound* music = s.services.assets.sound(file))
+        if (const Sound* music = s.services.assets.GetSound(file))
             s.services.audio.playMusic(*music, volume.value_or(1.0f));
     };
     audio["stop_music"] = [&s] { s.services.audio.stopMusic(); };
@@ -284,11 +284,11 @@ void bindEngine(ScriptState& s) {
     sol::table camera = s.lua.create_named_table("camera");
 
     // In Lua:  camera.move(x, y), which puts that point in the middle.
-    camera["move"] = [&s](float x, float y) { s.world.camera.center = {x, y}; };
+    camera["move"] = [&s](float x, float y) { s.world.camera().center = {x, y}; };
 
     // A lambda without parameters may leave out the round brackets.
     camera["position"] = [&s] {
-        return std::make_tuple(s.world.camera.center.x, s.world.camera.center.y);
+        return std::make_tuple(s.world.camera().center.x, s.world.camera().center.y);
     };
 
     // 1 is the normal size, 2 makes everything twice as large, and 0.5 shows
@@ -296,7 +296,7 @@ void bindEngine(ScriptState& s) {
     camera["zoom"] = [&s](float zoom) {
         // Zero would mean that the whole world fits into one point.
         if (!(zoom > 0)) throw std::runtime_error("the zoom must be more than zero");
-        s.world.camera.pixelsPerUnit = Camera{}.pixelsPerUnit * zoom;
+        s.world.camera().pixelsPerUnit = Camera{}.pixelsPerUnit * zoom;
     };
 
     // Each piece of text has a name (its "slot"). Setting it again replaces it.
@@ -351,4 +351,4 @@ void bindEngine(ScriptState& s) {
     s.lua["log"] = [](const std::string& message) { logInfo("Lua: " + message); };
 }
 
-}  // namespace eng
+}  // namespace league

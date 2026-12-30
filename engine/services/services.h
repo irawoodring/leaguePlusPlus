@@ -6,14 +6,11 @@
 #ifndef LEAGUE_ENGINE_SERVICES_SERVICES_H_
 #define LEAGUE_ENGINE_SERVICES_SERVICES_H_
 
-namespace eng {
+#include "services/assets.h"
+#include "services/audio.h"
+#include "services/input.h"
 
-// We only store references, so the names are enough. See "forward declaration"
-// in window.h.
-class Input;
-
-class Audio;
-class Assets;
+namespace league {
 
 // What game code may use. The engine makes one, and passes it to every scene.
 // Example:
@@ -32,6 +29,6 @@ struct Services {
     Assets& assets;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_SERVICES_SERVICES_H_

@@ -14,10 +14,10 @@
 #include "script/script_scene.h"
 
 // The names that we use from the engine. See pong.cc for an explanation.
-using eng::Config;
-using eng::Scene;
-using eng::ScriptScene;
-using eng::runGame;
+using league::Config;
+using league::Scene;
+using league::ScriptScene;
+using league::runGame;
 
 // Returns the first scene, which runs the scripts in this folder.
 static std::unique_ptr<Scene> makeFirstScene() {

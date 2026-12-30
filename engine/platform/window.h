@@ -18,17 +18,14 @@
 
 #ifndef LEAGUE_ENGINE_PLATFORM_WINDOW_H_
 #define LEAGUE_ENGINE_PLATFORM_WINDOW_H_
-#include <string>
 
 // SDL is the library that talks to the operating system for us, so that the
 // same code works on Windows, macOS and Linux.
-//
-// This line is a FORWARD DECLARATION. It says "a type with this name exists",
-// and nothing more. That is enough to hold a pointer to one, and it keeps SDL
-// out of our headers.
-struct SDL_Window;
+#include <SDL3/SDL.h>
 
-namespace eng {
+#include <string>
+
+namespace league {
 
 // Owns the operating-system window. Starts SDL, and shuts it down at the end,
 // so the Window must be the first thing created and the last destroyed.
@@ -70,7 +67,7 @@ public:
     // Return the size in pixels, and whether the window is hidden.
     int width() const { return w; }
     int height() const { return h; }
-    bool isHeadless() const { return hidden; }
+    bool headless() const { return hidden; }
 
 private:
     // The real window. nullptr means "points at nothing", which is the safe
@@ -84,6 +81,6 @@ private:
     bool hidden;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_PLATFORM_WINDOW_H_

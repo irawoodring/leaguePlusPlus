@@ -41,8 +41,8 @@
 #include <cmath>
 
 // A namespace is a surname for our code. The full name of this type is
-// eng::Vec2, so it can never be confused with somebody else's Vec2.
-namespace eng {
+// league::Vec2, so it can never be confused with somebody else's Vec2.
+namespace league {
 
 // A 2D point or direction. World units are metres, and +y points up.
 //
@@ -138,6 +138,6 @@ inline Vec2 rotate(Vec2 v, float angle) {
     return {v.x * c - v.y * s, v.x * s + v.y * c};
 }
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_MATH_VEC2_H_

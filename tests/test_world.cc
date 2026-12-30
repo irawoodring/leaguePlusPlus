@@ -12,34 +12,34 @@
 #include "systems/physics.h"
 #include "world/world.h"
 
-using eng::Body;
-using eng::Entity;
-using eng::EntityId;
-using eng::Physics;
-using eng::World;
+using league::Body;
+using league::Entity;
+using league::EntityId;
+using league::Physics;
+using league::World;
 
 // A new entity joins the list at flush(), and not before.
-TEST(world, spawning_waits_for_flush) {
+LEAGUE_TEST(World, SpawningWaitsForFlush) {
     World world;
 
     // The {} makes an entity with nothing in it.
     const EntityId id = world.spawn({});
-    CHECK(world.entities().empty());
+    LEAGUE_CHECK(world.entities().empty());
 
     // A script often spawns something and then changes it straight away.
-    CHECK(world.find(id) != nullptr);  // but it can be found at once
+    LEAGUE_CHECK(world.find(id) != nullptr);  // but it can be found at once
 
     // Now it moves from the waiting list to the real one.
     world.flush();
-    CHECK(world.entities().size() == 1);
+    LEAGUE_CHECK(world.entities().size() == 1);
 
     // And we get the right one, not just any entity.
-    CHECK(world.find(id)->id == id);
+    LEAGUE_CHECK(world.find(id)->id == id);
 }
 
 // This is the mistake that the waiting list prevents. Without it, spawning in
 // the middle of the loop could crash.
-TEST(world, spawning_inside_a_loop_is_safe) {
+LEAGUE_TEST(World, SpawningInsideALoopIsSafe) {
     World world;
 
     // Start with 100 entities.
@@ -55,11 +55,11 @@ TEST(world, spawning_inside_a_loop_is_safe) {
     world.flush();
 
     // 100 at the start, plus 100 new ones, minus 50 destroyed.
-    CHECK(world.entities().size() == 150);
+    LEAGUE_CHECK(world.entities().size() == 150);
 }
 
 // Remove the middle one of three, and check that its neighbours survive.
-TEST(world, destroyed_entities_cannot_be_found) {
+LEAGUE_TEST(World, DestroyedEntitiesCannotBeFound) {
     World world;
     const EntityId first = world.spawn({}), second = world.spawn({}), third = world.spawn({});
     world.flush();
@@ -69,23 +69,23 @@ TEST(world, destroyed_entities_cannot_be_found) {
     world.destroy(second);  // twice is harmless
 
     // It cannot be found from the moment it is destroyed, even before flush().
-    CHECK(world.find(second) == nullptr);
+    LEAGUE_CHECK(world.find(second) == nullptr);
     world.flush();
 
     // The first and the third are still there, and the second is not.
-    CHECK(world.find(first) && !world.find(second) && world.find(third));
+    LEAGUE_CHECK(world.find(first) && !world.find(second) && world.find(third));
 
     // 0 is never the id of an entity.
-    CHECK(world.find(0) == nullptr);
+    LEAGUE_CHECK(world.find(0) == nullptr);
 
     // If ids were used again, a script that still remembered the old one would
     // suddenly be talking about something completely different.
-    CHECK(world.spawn({}) != second);  // ids are not reused
+    LEAGUE_CHECK(world.spawn({}) != second);  // ids are not reused
 }
 
 // This checks BodyHandle: when an entity goes, its body has to go too, and that
 // must not happen any earlier.
-TEST(world, bodies_live_exactly_as_long_as_entities) {
+LEAGUE_TEST(World, BodiesLiveExactlyAsLongAsEntities) {
     // In the same order as in Scene, so that the world is destroyed first.
     Physics physics;
     World world;
@@ -106,11 +106,11 @@ TEST(world, bodies_live_exactly_as_long_as_entities) {
     physics.step(world, 1.0f / 60);
 
     // Keep the Box2D id, so that we can still ask about it afterwards.
-    const b2BodyId body = world.find(id)->body->handle.get();
-    CHECK(b2Body_IsValid(body));
+    const b2BodyId body = world.find(id)->body->handle.id();
+    LEAGUE_CHECK(b2Body_IsValid(body));
 
     // Destroy the entity, and ask Box2D whether the body is still there.
     world.destroy(id);
     world.flush();
-    CHECK(!b2Body_IsValid(body));
+    LEAGUE_CHECK(!b2Body_IsValid(body));
 }

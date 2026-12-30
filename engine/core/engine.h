@@ -8,7 +8,6 @@
 
 #ifndef LEAGUE_ENGINE_CORE_ENGINE_H_
 #define LEAGUE_ENGINE_CORE_ENGINE_H_
-#include <filesystem>
 #include <memory>
 #include <string>
 
@@ -22,7 +21,7 @@
 #include "services/input.h"
 #include "services/renderer.h"
 
-namespace eng {
+namespace league {
 
 // Settings that a game chooses before it starts.
 //
@@ -36,7 +35,7 @@ struct Config {
     int height = 720;
 
     // Where to find the pictures and sounds.
-    std::filesystem::path assetFolder;
+    std::string assetFolder;
 
     // Used by tests, and by --frames and --screenshot on the command line.
     bool headless = false;
@@ -58,6 +57,10 @@ public:
     // Opens the window, and gets everything ready. Throws std::runtime_error if
     // that fails.
     explicit Engine(const Config& config);
+
+    // There is only one window, so there is only one Engine. See window.h.
+    Engine(const Engine&) = delete;
+    Engine& operator=(const Engine&) = delete;
 
     // Begins with this scene. The engine becomes its owner.
     void start(std::unique_ptr<Scene> first);
@@ -83,9 +86,9 @@ public:
     void draw(float alpha);
 
     // Return parts of the engine, so that the tests can look inside.
-    Scene& currentScene() { return *scene; }
-    Input& getInput() { return input; }
-    const Inspector& getInspector() const { return inspector; }
+    Scene& current_scene() { return *scene; }
+    Input& input() { return input_; }
+    const Inspector& inspector() const { return inspector_; }
 
 private:
     // Switches to another scene, and destroys the old one.
@@ -106,7 +109,7 @@ private:
     // First come the parts that the others depend on.
     Window window;
     Renderer renderer;
-    Input input;
+    Input input_;
     Audio audio;
     Assets assets;
 
@@ -125,7 +128,7 @@ private:
     int stepsTaken = 0;
 
     // Shows the entity that was clicked during a pause.
-    Inspector inspector;
+    Inspector inspector_;
 };
 
 // Creates the engine, runs the game, and reports any start-up failure. Call it
@@ -136,6 +139,6 @@ private:
 // "argc" and "argv" are the words typed on the command line.
 int runGame(Config config, std::unique_ptr<Scene> (*makeFirstScene)(), int argc, char** argv);
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_CORE_ENGINE_H_

@@ -16,12 +16,12 @@
 #include <iterator>
 #include <utility>
 
-namespace eng {
+namespace league {
 
 // The body may already be gone, if the whole physics world was destroyed first.
 // So ask Box2D whether it still exists.
 BodyHandle::~BodyHandle() {
-    if (b2Body_IsValid(id)) b2DestroyBody(id);
+    if (b2Body_IsValid(id_)) b2DestroyBody(id_);
 }
 
 // The move constructor. It takes the body, and leaves the other handle empty.
@@ -41,7 +41,7 @@ BodyHandle::~BodyHandle() {
 // When a is destroyed later, its destructor finds nothing, and does nothing.
 // Body 7 is destroyed once, by b.
 BodyHandle::BodyHandle(BodyHandle&& other) noexcept
-    : id(std::exchange(other.id, b2_nullBodyId)) {}
+    : id_(std::exchange(other.id_, b2_nullBodyId)) {}
 
 // The move assignment. This time we may already have a body of our own, and it
 // must not be forgotten, or nobody would ever destroy it.
@@ -55,7 +55,7 @@ BodyHandle::BodyHandle(BodyHandle&& other) noexcept
 //
 // "return *this" gives back the object itself, as with "+=" in vec2.h.
 BodyHandle& BodyHandle::operator=(BodyHandle&& other) noexcept {
-    std::swap(id, other.id);  // `other` now destroys our old body
+    std::swap(id_, other.id_);  // `other` now destroys our old body
     return *this;
 }
 
@@ -149,4 +149,4 @@ void World::flush() {
     std::erase_if(active, [](const Entity& e) { return !e.alive; });
 }
 
-}  // namespace eng
+}  // namespace league

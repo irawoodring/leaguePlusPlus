@@ -19,7 +19,7 @@
 // here include it.
 #include <sol/sol.hpp>
 
-#include <filesystem>
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <sstream>
@@ -27,12 +27,12 @@
 #include <string>
 
 // Our own headers, for the parts of the engine that scripts can reach.
+#include "core/scene.h"
 #include "script/scripts.h"
 #include "services/services.h"
-#include "systems/physics.h"
 #include "world/world.h"
 
-namespace eng {
+namespace league {
 
 // One Lua file, such as scripts/player.lua. Every player shares this table.
 //
@@ -40,8 +40,8 @@ namespace eng {
 // "modified" is when the file was last saved, so we can notice a change.
 struct ScriptClass {
     sol::table methods;
-    std::filesystem::path file;
-    std::filesystem::file_time_type modified;
+    std::string file;
+    int64_t modified = 0;
     bool loaded = false;  // false until the file has loaded without a mistake
 };
 
@@ -65,15 +65,15 @@ struct ScriptState {
     // destroyed last. Every sol::table below refers to it.
     sol::state lua;
 
-    // The parts of the engine that scripts may use. World, Physics and the
-    // background are references, because they belong to the Scene.
+    // The parts of the engine that scripts may use. The Scene is a reference,
+    // because it does not belong to us. The World is part of the Scene, but we
+    // need it so often that it has a name of its own.
     Services services;
+    Scene& scene;
     World& world;
-    Physics& physics;
-    Color& background;
 
     // Where the game's Lua files are.
-    std::filesystem::path folder;
+    std::string folder;
 
     // What we have loaded, and which objects exist.
     std::map<std::string, ScriptClass> classes;
@@ -157,8 +157,8 @@ EntityId spawnPrefab(ScriptState& state, const std::string& name, Vec2 position)
 // Reads a Lua file that returns a table, and returns that table. Throws
 // std::runtime_error if the file has a mistake in it. It is defined in
 // scripts.cc.
-sol::table loadTable(ScriptState& state, const std::filesystem::path& file);
+sol::table loadTable(ScriptState& state, const std::string& file);
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_SCRIPT_SCRIPT_STATE_H_

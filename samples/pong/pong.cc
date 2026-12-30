@@ -26,7 +26,7 @@
 #include "services/input.h"
 
 // These are USING-DECLARATIONS. Each lets us write one name without its
-// surname: Vec2 instead of eng::Vec2. The list also shows a reader exactly what
+// surname: Vec2 instead of league::Vec2. The list also shows a reader exactly what
 // this file takes from the engine.
 //
 // You will often see "using namespace std;" in other people's code. That brings
@@ -36,21 +36,22 @@
 // is called "Polluting the Namespace" and it is a jerk-move.  It makes it very
 // hard for people using your code to figure out why their code suddenly stopped
 // working.  DON'T DO IT.
-using eng::Box;
-using eng::Color;
-using eng::Entity;
-using eng::EntityId;
-using eng::Renderer;
-using eng::Scene;
-using eng::Services;
-using eng::Sound;
-using eng::Sprite;
-using eng::Vec2;
-using eng::length;
-using eng::normalize;
-using eng::separation;
+using league::Box;
+using league::Color;
+using league::Entity;
+using league::EntityId;
+using league::Renderer;
+using league::Scene;
+using league::Services;
+using league::Sound;
+using league::Sprite;
+using league::Vec2;
+using league::length;
+using league::normalize;
+using league::separation;
 
 // A namespace without a name keeps everything inside it private to this file.
+namespace pong {
 namespace {
 
 // The middle of the court is (0, 0). So the left edge is at x = -10, and the
@@ -72,7 +73,7 @@ std::unique_ptr<Scene> makeTitle(const std::string& message);
 // Draws text in the middle of the screen, `y` pixels from the top. Half of the
 // space that is left over goes to the left of the text.
 void drawCentered(Renderer& r, float y, const std::string& text, float scale) {
-    r.drawText({(r.screenSize().x - Renderer::textWidth(text, scale)) / 2, y}, text, scale);
+    r.drawText({(r.screen_size().x - Renderer::textWidth(text, scale)) / 2, y}, text, scale);
 }
 
 // Returns a coloured block. Everything in Pong is one: the paddles, the ball
@@ -100,19 +101,19 @@ class PlayScene : public Scene {
 public:
     // Sets up the court. This runs once, at the start of each game.
     void start(Services&) override {
-        background = {18, 22, 34, 255};
+        set_background({18, 22, 34, 255});
 
         // The net is eleven short blocks, one above the other.
         for (int i = -5; i <= 5; ++i)
-            world.spawn(makeBlock({0, static_cast<float>(i)}, {0.08f, 0.5f}, {70, 80, 110, 255}));
+            world().spawn(makeBlock({0, static_cast<float>(i)}, {0.08f, 0.5f}, {70, 80, 110, 255}));
 
         // The player is on the left, in blue, and the computer on the right, in
         // orange.
         //
         // Keep the ids of the things that we need to find again later.
-        player = world.spawn(makeBlock({-9, 0}, {0.35f, 2}, {110, 200, 255, 255}));
-        computer = world.spawn(makeBlock({9, 0}, {0.35f, 2}, {255, 150, 110, 255}));
-        ball = world.spawn(makeBlock({0, 0}, {0.35f, 0.35f}, {255, 255, 255, 255}));
+        player = world().spawn(makeBlock({-9, 0}, {0.35f, 2}, {110, 200, 255, 255}));
+        computer = world().spawn(makeBlock({9, 0}, {0.35f, 2}, {255, 150, 110, 255}));
+        ball = world().spawn(makeBlock({0, 0}, {0.35f, 0.35f}, {255, 255, 255, 255}));
 
         // The first ball goes to the right, towards the computer.
         serve(1);
@@ -123,9 +124,9 @@ public:
         // Look up the three things that move.
         //
         // Safe to hold for this function only: nothing here spawns or destroys.
-        Entity& p = *world.find(player);
-        Entity& c = *world.find(computer);
-        Entity& b = *world.find(ball);
+        Entity& p = *world().find(player);
+        Entity& c = *world().find(computer);
+        Entity& b = *world().find(ball);
 
         // Distance is speed multiplied by time. axis() is -1, 0 or 1, for down,
         // still or up. So this moves the paddle the right way, or not at all.
@@ -202,7 +203,7 @@ private:
     // Plays a sound at half volume, if it could be loaded. Like the other
     // helpers below, it is only used inside this class.
     static void play(Services& services, const std::string& file) {
-        if (const Sound* sound = services.assets.sound(file)) services.audio.play(*sound, 0.5f);
+        if (const Sound* sound = services.assets.GetSound(file)) services.audio.play(*sound, 0.5f);
     }
 
     // Moves a paddle up (or down, if `amount` is negative), and keeps it inside
@@ -269,7 +270,7 @@ public:
     // and do not copy it". It is only a small saving, and "message(m)" would
     // work too. In other places std::move is required. BodyHandle, in
     // engine/world/entity.h, explains the whole idea.
-    explicit TitleScene(std::string m) : message(std::move(m)) { background = {18, 22, 34, 255}; }
+    explicit TitleScene(std::string m) : message(std::move(m)) { set_background({18, 22, 34, 255}); }
 
     void update(Services& services, float) override {
         // make_unique creates the new scene, and changeTo() hands it to the
@@ -298,3 +299,5 @@ std::unique_ptr<Scene> makeTitle(const std::string& message) {
 
 // This is outside the namespace without a name, so other files can use it.
 std::unique_ptr<Scene> makePong() { return makeTitle("PONG"); }
+
+}  // namespace pong

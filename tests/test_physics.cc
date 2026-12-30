@@ -14,27 +14,25 @@
 // - gravity is 25 metres per second, per second, downwards
 // - the floor does not have to be at height 0. It is wherever we put it.
 
-using eng::Body;
-using eng::BodyType;
-using eng::Contact;
-using eng::Entity;
-using eng::EntityId;
-using eng::Physics;
-using eng::Vec2;
-using eng::World;
+using league::Body;
+using league::BodyType;
+using league::Contact;
+using league::Entity;
+using league::EntityId;
+using league::Physics;
+using league::Vec2;
+using league::World;
 
 namespace {
 
 // A TEST FIXTURE is a helper that sets up what many tests need. Here that is a
 // world, its physics, and a list of every contact seen so far.
-struct Sandbox {
-    // The same two members as in Scene, and in the same order.
-    Physics physics;
-    World world;
-
-    // Physics only remembers the contacts of the last step. We want to look at
-    // all of them afterwards, so we collect them here.
-    std::vector<Contact> seen;
+class Sandbox {
+public:
+    // Return the parts that a test wants to look at.
+    Physics& physics() { return physics_; }
+    World& world() { return world_; }
+    const std::vector<Contact>& seen() const { return seen_; }
 
     // Adds one box, and returns its id. "sensor" is false unless we say
     // otherwise.
@@ -48,28 +46,37 @@ struct Sandbox {
         e.body->size = size;
         e.body->sensor = sensor;
 
-        // Hand the entity over to the world. From here on, "e" is empty. That
+        // Hand the entity over to the world_. From here on, "e" is empty. That
         // is why callers get an id, with which they can find the entity in the
-        // world.
-        return world.spawn(std::move(e));
+        // world_.
+        return world_.spawn(std::move(e));
     }
 
-    // Does the part of Engine::step() that concerns the physics.
+    // Does the part of Engine::step() that concerns the physics_.
     void run(int steps) {
         for (int i = 0; i < steps; ++i) {
             // Let new entities in, and then move everything by 1/60 of a
             // second.
-            world.flush();
-            physics.step(world, 1.0f / 60);
-            for (const Contact& c : physics.contacts()) seen.push_back(c);
+            world_.flush();
+            physics_.step(world_, 1.0f / 60);
+            for (const Contact& c : physics_.contacts()) seen_.push_back(c);
         }
     }
+
+private:
+    // The same two members as in Scene, and in the same order.
+    Physics physics_;
+    World world_;
+
+    // Physics only remembers the contacts of the last step. We want to look at
+    // all of them afterwards, so we collect them here.
+    std::vector<Contact> seen_;
 };
 
 }  // namespace
 
 // Drop a box from a height of 4 metres onto a floor.
-TEST(physics, a_box_falls_and_rests_on_the_floor) {
+LEAGUE_TEST(Physics, ABoxFallsAndRestsOnTheFloor) {
     Sandbox s;
 
     // The floor is 10 wide and 1 high. The box is 1 by 1.
@@ -78,32 +85,32 @@ TEST(physics, a_box_falls_and_rests_on_the_floor) {
 
     // After two steps, it is still in the air.
     s.run(2);
-    CHECK(!s.physics.ground(*s.world.find(box)));
+    LEAGUE_CHECK(!s.physics().ground(*s.world().find(box)));
 
     // Two seconds later, it has landed. The top of the floor is at 0.5, and
     // half the box is 0.5, so the middle of the box should be at 1.
     s.run(120);
-    CHECK_NEAR(s.world.find(box)->transform.position.y, 1, 0.03f);
+    LEAGUE_CHECK_NEAR(s.world().find(box)->transform.position.y, 1, 0.03f);
 
     // The box stands on the floor.
-    CHECK(s.physics.ground(*s.world.find(box)) == floor);
+    LEAGUE_CHECK(s.physics().ground(*s.world().find(box)) == floor);
 
     // Touching is not the same as standing on. The box is on the floor, but the
     // floor is not on the box, although it is the same contact for both.
-    CHECK(!s.physics.ground(*s.world.find(floor)));  // the floor is not standing on the box
+    LEAGUE_CHECK(!s.physics().ground(*s.world().find(floor)));  // the floor is not standing on the box
 
     // They began to touch once, and stayed together. That is a single contact.
-    CHECK(s.seen.size() == 1);
-    const Contact c = s.seen.at(0);
+    LEAGUE_CHECK(s.seen().size() == 1);
+    const Contact c = s.seen().at(0);
 
     // The normal points from a to b, but we do not know which of the two is a.
     // So turn it round if necessary. From the box, the floor is straight down.
     const float towardsFloor = c.a == box ? c.normal.y : -c.normal.y;
-    CHECK_NEAR(towardsFloor, -1, 0.01f);
+    LEAGUE_CHECK_NEAR(towardsFloor, -1, 0.01f);
 }
 
 // Drop a box through a coin. It should fall right through, but be noticed.
-TEST(physics, sensors_report_but_do_not_block) {
+LEAGUE_TEST(Physics, SensorsReportButDoNotBlock) {
     Sandbox s;
 
     // The last value, "true", makes it a sensor.
@@ -112,15 +119,15 @@ TEST(physics, sensors_report_but_do_not_block) {
 
     // After one and a half seconds, the box is far below the coin.
     s.run(90);
-    CHECK(s.world.find(box)->transform.position.y < -2);
-    CHECK(s.seen.size() == 1);
+    LEAGUE_CHECK(s.world().find(box)->transform.position.y < -2);
+    LEAGUE_CHECK(s.seen().size() == 1);
 
     // The contact is marked as one with a sensor, and names both of them.
-    CHECK(s.seen.at(0).sensor && s.seen.at(0).a == coin && s.seen.at(0).b == box);
+    LEAGUE_CHECK(s.seen().at(0).sensor && s.seen().at(0).a == coin && s.seen().at(0).b == box);
 }
 
 // Look to the right, past a sensor, at a wall.
-TEST(physics, raycast_finds_the_nearest_solid_thing) {
+LEAGUE_TEST(Physics, RaycastFindsTheNearestSolidThing) {
     Sandbox s;
 
     // The sensor is closer than the wall. If rays could see it, they would stop
@@ -133,54 +140,54 @@ TEST(physics, raycast_finds_the_nearest_solid_thing) {
 
     // The wall's middle is at x = 5, so its left side is at 4.5. That side
     // faces us, so its normal points back to the left.
-    const auto hit = s.physics.raycast({0, 0}, {10, 0});
-    CHECK(hit && hit->entity == wall);
-    CHECK_NEAR(hit->point.x, 4.5f, 0.01f);
-    CHECK_NEAR(hit->normal.x, -1, 0.01f);
+    const auto hit = s.physics().raycast({0, 0}, {10, 0});
+    LEAGUE_CHECK(hit && hit->entity == wall);
+    LEAGUE_CHECK_NEAR(hit->point.x, 4.5f, 0.01f);
+    LEAGUE_CHECK_NEAR(hit->normal.x, -1, 0.01f);
 
     // There is nothing to the left.
-    CHECK(!s.physics.raycast({0, 0}, {-10, 0}));
+    LEAGUE_CHECK(!s.physics().raycast({0, 0}, {-10, 0}));
 }
 
-TEST(physics, teleport_and_velocity) {
+LEAGUE_TEST(Physics, TeleportAndVelocity) {
     Sandbox s;
     const EntityId box = s.add(BodyType::Dynamic, {0, 0}, {1, 1});
 
     // We set the speed before the box has ever been through a step. It must not
     // be lost.
-    s.physics.setVelocity(*s.world.find(box), {3, 0});  // before its first step
+    s.physics().setVelocity(*s.world().find(box), {3, 0});  // before its first step
 
     // 3 metres a second, for one second, is 3 metres.
     s.run(60);
-    CHECK_NEAR(s.world.find(box)->transform.position.x, 3, 0.05f);
+    LEAGUE_CHECK_NEAR(s.world().find(box)->transform.position.x, 3, 0.05f);
 
     // It should be at the new place at once, and stay there.
-    s.physics.teleport(*s.world.find(box), {50, 50});
+    s.physics().teleport(*s.world().find(box), {50, 50});
     s.run(1);
-    CHECK_NEAR(s.world.find(box)->transform.position.x, 50, 0.1f);
+    LEAGUE_CHECK_NEAR(s.world().find(box)->transform.position.x, 50, 0.1f);
 
     // Something without a body. Asking it to move must do nothing, and must not
     // crash.
-    const EntityId ghost = s.world.spawn({});  // no body
-    s.physics.setVelocity(*s.world.find(ghost), {1, 1});
+    const EntityId ghost = s.world().spawn({});  // no body
+    s.physics().setVelocity(*s.world().find(ghost), {1, 1});
 
     // It has no body, so it has no speed either.
-    CHECK(s.physics.velocity(*s.world.find(ghost)).x == 0);
+    LEAGUE_CHECK(s.physics().velocity(*s.world().find(ghost)).x == 0);
 }
 
 // A REGRESSION TEST. We once had a bug here: a sleeping body that was moved
 // stayed asleep, and hung in the air. Whenever you fix a bug, add a test for
 // it, so that it can never come back without being noticed.
-TEST(physics, teleport_wakes_a_sleeping_body) {
+LEAGUE_TEST(Physics, TeleportWakesASleepingBody) {
     Sandbox s;
     s.add(BodyType::Static, {0, 0}, {10, 1});
 
     // This box starts right on top of the floor, so it soon falls asleep.
     const EntityId box = s.add(BodyType::Dynamic, {0, 1}, {1, 1});
     s.run(120);  // long enough to fall asleep
-    s.physics.teleport(*s.world.find(box), {0, 5});
+    s.physics().teleport(*s.world().find(box), {0, 5});
     s.run(20);
 
     // A third of a second later, it must have started to fall from 5.
-    CHECK(s.world.find(box)->transform.position.y < 4.5f);
+    LEAGUE_CHECK(s.world().find(box)->transform.position.y < 4.5f);
 }

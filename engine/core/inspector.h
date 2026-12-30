@@ -16,7 +16,7 @@
 
 #include "core/scene.h"
 
-namespace eng {
+namespace league {
 
 // Remembers which entity was clicked, and describes it on the screen. The
 // Engine has one, and only shows it during a pause.
@@ -28,10 +28,10 @@ public:
     void select(World& world, Vec2 place);
 
     // Forgets the choice. A new scene has other entities, with the same ids.
-    void clear() { selected = 0; }
+    void clear() { selected_ = 0; }
 
     // Returns the id of the chosen entity, or 0 if there is none.
-    EntityId selection() const { return selected; }
+    EntityId selected() const { return selected_; }
 
     // Returns the description of the chosen entity, line by line. It is
     // separate from draw(), so that the tests can read it.
@@ -44,9 +44,9 @@ public:
 private:
     // An id, and not a pointer, because the entity may be destroyed while we
     // are looking at it.
-    EntityId selected = 0;
+    EntityId selected_ = 0;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_CORE_INSPECTOR_H_

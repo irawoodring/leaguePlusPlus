@@ -18,17 +18,17 @@
 
 #include <algorithm>
 
-// For std::uintptr_t, a whole number that is large enough for an address.
+// For uintptr_t, a whole number that is large enough for an address.
 #include <cstdint>
 
-namespace eng {
+namespace league {
 
 // The category of everything that is not a sensor.
 //
 // Box2D sorts shapes into categories, one bit each. Rays look for solid shapes
 // only: without this, a ray would stop at a coin.
-constexpr std::uint64_t solidCategory = 1;
-constexpr std::uint64_t sensorCategory = 2;
+constexpr uint64_t solidCategory = 1;
+constexpr uint64_t sensorCategory = 2;
 
 // Converts our vector into Box2D's own vector type.
 static b2Vec2 toB2(Vec2 v) { return {v.x, v.y}; }
@@ -45,11 +45,11 @@ static Vec2 fromB2(b2Vec2 v) { return {v.x, v.y}; }
 // at it. A pointer is really just a number (an address), so we may put our own
 // number there instead. reinterpret_cast says "treat these bits as another
 // type". It is powerful and easy to misuse, so we keep it in this one place.
-static void* packId(EntityId id) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(id)); }
+static void* packId(EntityId id) { return reinterpret_cast<void*>(static_cast<uintptr_t>(id)); }
 
 // Turns the pointer back into the id. It is the opposite of packId().
 static EntityId unpackId(void* p) {
-    return static_cast<EntityId>(reinterpret_cast<std::uintptr_t>(p));
+    return static_cast<EntityId>(reinterpret_cast<uintptr_t>(p));
 }
 
 // Returns the entity that a shape belongs to.
@@ -238,7 +238,7 @@ Vec2 Physics::velocity(Entity& entity) {
     ensureBody(entity);
 
     // Ask Box2D, because it is the one that knows.
-    return fromB2(b2Body_GetLinearVelocity(entity.body->handle.get()));
+    return fromB2(b2Body_GetLinearVelocity(entity.body->handle.id()));
 }
 
 // The most common way for a game to move something.
@@ -247,14 +247,14 @@ void Physics::setVelocity(Entity& entity, Vec2 velocity) {
     ensureBody(entity);
 
     // Friction and gravity still act on it from the next step onwards.
-    b2Body_SetLinearVelocity(entity.body->handle.get(), toB2(velocity));
+    b2Body_SetLinearVelocity(entity.body->handle.id(), toB2(velocity));
 }
 
 // "true" wakes the body up, if it was asleep.
 void Physics::impulse(Entity& entity, Vec2 impulse) {
     if (!entity.body) return;
     ensureBody(entity);
-    b2Body_ApplyLinearImpulseToCenter(entity.body->handle.get(), toB2(impulse), true);
+    b2Body_ApplyLinearImpulseToCenter(entity.body->handle.id(), toB2(impulse), true);
 }
 
 // We change our own Transform as well, because Box2D only reports the new place
@@ -267,7 +267,7 @@ void Physics::teleport(Entity& entity, Vec2 position) {
     ensureBody(entity);
 
     // ...and then the real one. It keeps the angle that it had.
-    const b2BodyId body = entity.body->handle.get();
+    const b2BodyId body = entity.body->handle.id();
     b2Body_SetTransform(body, b2ToPos(toB2(position)), b2Body_GetRotation(body));
     // Box2D stops simulating bodies that have come to rest. Wake this one, or
     // it would hang in the air at its new position.
@@ -281,17 +281,17 @@ std::optional<EntityId> Physics::ground(Entity& entity) {
     ensureBody(entity);
 
     // The Box2D id is needed for all the questions below.
-    const b2BodyId body = entity.body->handle.get();
+    const b2BodyId body = entity.body->handle.id();
 
     // Box2D fills in a list that we provide. So first we ask how long it might
     // be, make a vector of that size, and pass its address (data()) to Box2D.
-    std::vector<b2ContactData> contacts(static_cast<std::size_t>(b2Body_GetContactCapacity(body)));
+    std::vector<b2ContactData> contacts(static_cast<size_t>(b2Body_GetContactCapacity(body)));
     const int count = b2Body_GetContactData(body, contacts.data(), static_cast<int>(contacts.size()));
 
     // "count" is how many contacts there really are, which may be fewer than
     // the space we made for them.
     for (int i = 0; i < count; ++i) {
-        const b2ContactData& c = contacts[static_cast<std::size_t>(i)];
+        const b2ContactData& c = contacts[static_cast<size_t>(i)];
 
         // Box2D calls the two shapes A and B, in no particular order. Work out
         // which one we are.
@@ -325,4 +325,4 @@ std::optional<RayHit> Physics::raycast(Vec2 from, Vec2 ray) const {
     return RayHit{entityOf(hit.shapeId), fromB2(b2ToVec2(hit.point)), fromB2(hit.normal)};
 }
 
-}  // namespace eng
+}  // namespace league

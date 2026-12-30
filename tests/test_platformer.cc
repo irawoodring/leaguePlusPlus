@@ -15,12 +15,12 @@
 // fails, you know that a player would have noticed.
 #include "script/script_scene.h"
 
-using eng::Config;
-using eng::Engine;
-using eng::Entity;
-using eng::EntityId;
-using eng::ScriptScene;
-using eng::Vec2;
+using league::Config;
+using league::Engine;
+using league::Entity;
+using league::EntityId;
+using league::ScriptScene;
+using league::Vec2;
 
 namespace {
 
@@ -29,9 +29,8 @@ namespace {
 // The TEST blocks at the end of this file are short, because all the hard work
 // is done by the helpers that come first. That is worth copying: when a test
 // reads like a story, anybody can check that it makes sense.
-struct Game {
-    Engine engine;
-
+class Game {
+public:
     // These are the settings of the real game, but without a window.
     static Config config() {
         Config c;
@@ -43,19 +42,19 @@ struct Game {
     // PLATFORMER_FOLDER comes from tests/CMakeLists.txt. It is the real folder
     // of the game, so these tests use the very same scripts and levels as the
     // players.
-    explicit Game(const std::string& level) : engine(config()) {
-        engine.start(std::make_unique<ScriptScene>(PLATFORMER_FOLDER, level));
+    explicit Game(const std::string& level) : engine_(config()) {
+        engine_.start(std::make_unique<ScriptScene>(PLATFORMER_FOLDER, level));
     }
 
     // Some short names for things that the tests use a lot. The player is
     // looked up again each time, because entities can move around in memory.
-    ScriptScene& scene() { return static_cast<ScriptScene&>(engine.currentScene()); }
-    Entity& player() { return *scene().world.findTag("player"); }
+    ScriptScene& scene() { return static_cast<ScriptScene&>(engine_.current_scene()); }
+    Entity& player() { return *scene().world().findTag("player"); }
 
     // Reads the text on the screen, just as a player would.
-    const std::string& hud(const std::string& slot) { return scene().getScripts().hud().at(slot); }
-    const std::string& error() { return scene().getScripts().error(); }
-    void step(int count) { for (int i = 0; i < count; ++i) engine.step(); }
+    const std::string& hud(const std::string& slot) { return scene().scripts().hud().at(slot); }
+    const std::string& error() { return scene().scripts().error(); }
+    void step(int count) { for (int i = 0; i < count; ++i) engine_.step(); }
 
     // Runs right, and jumps over anything in the way.
     //
@@ -67,28 +66,34 @@ struct Game {
         const Vec2 p = player().transform.position;
 
         // Is there something solid just in front of us?
-        const bool blocked = scene().physics.raycast(p + Vec2{0.4f, -0.2f}, {1.2f, 0}).has_value();
+        const bool blocked = scene().physics().raycast(p + Vec2{0.4f, -0.2f}, {1.2f, 0}).has_value();
 
         // Is there no floor just in front of us?
-        const bool gap = !scene().physics.raycast(p + Vec2{0.5f, 0}, {0, -3});
+        const bool gap = !scene().physics().raycast(p + Vec2{0.5f, 0}, {0, -3});
 
         // Rays do not see spikes, because they are sensors. So look through all
         // the entities for some that are close, and in front of us.
         bool spikes = false;
-        for (const Entity& e : scene().world.entities()) {
+        for (const Entity& e : scene().world().entities()) {
             const Vec2 d = e.transform.position - p;
             if (e.tag == "spikes" && d.x > 0 && d.x < 1.5f && std::abs(d.y) < 1) spikes = true;
         }
 
         // You can only jump from the ground.
-        const bool jump = scene().physics.ground(player()) && (blocked || gap || spikes);
+        const bool jump = scene().physics().ground(player()) && (blocked || gap || spikes);
 
         // Press the keys, and let one step of the game pass. When "jump" is
         // false, the key is let go, so that the next press counts as a new one.
-        engine.getInput().simulate("right", true);
-        engine.getInput().simulate("jump", jump);
-        engine.step();
+        engine_.input().simulate("right", true);
+        engine_.input().simulate("jump", jump);
+        engine_.step();
     }
+
+    // Returns the engine that the game runs in.
+    Engine& engine() { return engine_; }
+
+private:
+    Engine engine_;
 };
 
 void finishLevel(const std::string& level) {
@@ -96,7 +101,7 @@ void finishLevel(const std::string& level) {
     Game game(level);
 
     // We know that the level is finished when its flag has gone.
-    const EntityId flag = game.scene().world.findTag("flag")->id;
+    const EntityId flag = game.scene().world().findTag("flag")->id;
 
     // 60 steps a second, for 60 seconds.
     constexpr int oneMinute = 60 * 60;
@@ -108,7 +113,7 @@ void finishLevel(const std::string& level) {
     // Stop when the level is done, or after a minute, whichever comes first.
     //
     // Touching the flag loads the next level, which removes this flag.
-    while (steps < oneMinute && game.scene().world.find(flag)) {
+    while (steps < oneMinute && game.scene().world().find(flag)) {
         game.playOneStep();
         furthest = std::max(furthest, game.player().transform.position.x);
         ++steps;
@@ -118,27 +123,27 @@ void finishLevel(const std::string& level) {
     std::cout << "      " << level << ": " << steps / 60 << " s, reached x=" << furthest << std::endl;
 
     // It got there in time, and no script had a mistake.
-    CHECK(steps < oneMinute);
-    CHECK(game.error().empty());
+    LEAGUE_CHECK(steps < oneMinute);
+    LEAGUE_CHECK(game.error().empty());
 }
 
 }  // namespace
 
 // Stand still for a second, and then jump once.
-TEST(platformer, the_player_lands_and_can_jump) {
+LEAGUE_TEST(Platformer, ThePlayerLandsAndCanJump) {
     Game game("level1");
 
     // The player starts a little above the ground, and needs a moment to land.
     game.step(60);
-    CHECK(game.error().empty());
+    LEAGUE_CHECK(game.error().empty());
 
     // The ground is 2 metres high, and the player's middle is half a metre
     // above their feet.
     const float floor = game.player().transform.position.y;
-    CHECK_NEAR(floor, 2.5f, 0.05f);
+    LEAGUE_CHECK_NEAR(floor, 2.5f, 0.05f);
 
     // Press jump, and do not let go. That must be a single jump.
-    game.engine.getInput().simulate("jump", true);
+    game.engine().input().simulate("jump", true);
 
     // Keep track of the highest point during the next second.
     float highest = floor;
@@ -151,105 +156,105 @@ TEST(platformer, the_player_lands_and_can_jump) {
 
     // From physics: height = speed * speed / (2 * gravity), so 11.5 * 11.5 /
     // 50, which is about 2.6 metres.
-    CHECK_NEAR(highest - floor, 2.6f, 0.2f);
-    CHECK_NEAR(game.player().transform.position.y, floor, 0.05f);  // held: no second jump
+    LEAGUE_CHECK_NEAR(highest - floor, 2.6f, 0.2f);
+    LEAGUE_CHECK_NEAR(game.player().transform.position.y, floor, 0.05f);  // held: no second jump
 }
 
 // There are two coins close to the start.
-TEST(platformer, walking_collects_coins) {
+LEAGUE_TEST(Platformer, WalkingCollectsCoins) {
     Game game("level1");
 
     // Hold the key for running to the right.
-    game.engine.getInput().simulate("right", true);
+    game.engine().input().simulate("right", true);
 
     // A second and a quarter of running to the right.
     game.step(75);
 
     // The number on the screen comes from the script, so this checks the whole
     // chain: input, physics, sensors, Lua, and the text.
-    CHECK(game.hud("coins") == "Coins 2");
-    CHECK(game.error().empty());
+    LEAGUE_CHECK(game.hud("coins") == "Coins 2");
+    LEAGUE_CHECK(game.error().empty());
 }
 
 // Put the player into the first gap, and wait.
-TEST(platformer, falling_returns_you_to_the_start) {
+LEAGUE_TEST(Platformer, FallingReturnsYouToTheStart) {
     Game game("level1");
     game.step(5);
-    game.scene().physics.teleport(game.player(), {23.5f, 1});
+    game.scene().physics().teleport(game.player(), {23.5f, 1});
 
     // Long enough to fall below the level, and to be put back at the start.
     game.step(90);
 
     // Exactly one death, and back at the place where the level began.
-    CHECK(game.hud("deaths") == "Deaths 1");
-    CHECK_NEAR(game.player().transform.position.x, 2.5f, 0.05f);
+    LEAGUE_CHECK(game.hud("deaths") == "Deaths 1");
+    LEAGUE_CHECK_NEAR(game.player().transform.position.x, 2.5f, 0.05f);
 }
 
 // Put the player right above a slime, and let them drop.
-TEST(platformer, landing_on_a_slime_squashes_it) {
+LEAGUE_TEST(Platformer, LandingOnASlimeSquashesIt) {
     Game game("level1");
     game.step(30);
 
     // There are two slimes in this level. We use the first one we find.
-    Entity* slime = game.scene().world.findTag("slime");
+    Entity* slime = game.scene().world().findTag("slime");
 
     // Keep the id, and not the pointer, because the slime is about to vanish.
     const EntityId id = slime->id;
-    game.scene().physics.teleport(game.player(), slime->transform.position + Vec2{0, 1});
+    game.scene().physics().teleport(game.player(), slime->transform.position + Vec2{0, 1});
     game.step(30);
 
     // The slime is gone, and the player is unharmed.
-    CHECK(game.scene().world.find(id) == nullptr);
-    CHECK(game.hud("deaths") == "Deaths 0");
+    LEAGUE_CHECK(game.scene().world().find(id) == nullptr);
+    LEAGUE_CHECK(game.hud("deaths") == "Deaths 0");
 }
 
 // Stand on the platform without touching the controls. The distance between the
 // two should hardly change, although both of them are moving.
-TEST(platformer, a_moving_platform_carries_the_player) {
+LEAGUE_TEST(Platformer, AMovingPlatformCarriesThePlayer) {
     Game game("level1");
     game.step(5);
 
     // Find the moving platform, and put the player on top of it.
-    const EntityId platform = game.scene().world.findTag("platform")->id;
+    const EntityId platform = game.scene().world().findTag("platform")->id;
 
     // How far the player is from the middle of the platform.
     const auto offset = [&] {
-        return game.player().transform.position.x - game.scene().world.find(platform)->transform.position.x;
+        return game.player().transform.position.x - game.scene().world().find(platform)->transform.position.x;
     };
-    game.scene().physics.teleport(game.player(),
-                                  game.scene().world.find(platform)->transform.position + Vec2{0, 0.8f});
+    game.scene().physics().teleport(game.player(),
+                                  game.scene().world().find(platform)->transform.position + Vec2{0, 0.8f});
     game.step(30);
 
     // After half a second they have settled. Note the distance, wait for four
     // seconds, and compare.
     const float before = offset();
     game.step(240);  // several turns
-    CHECK_NEAR(offset(), before, 0.5f);
-    CHECK(game.hud("deaths") == "Deaths 0");
+    LEAGUE_CHECK_NEAR(offset(), before, 0.5f);
+    LEAGUE_CHECK(game.hud("deaths") == "Deaths 0");
 }
 
 // These two are the most useful tests of all. If you change a level, the speed
 // or the gravity, they tell you whether the game can still be won.
-TEST(platformer, level_1_can_be_finished) { finishLevel("level1"); }
-TEST(platformer, level_2_can_be_finished) { finishLevel("level2"); }
+LEAGUE_TEST(Platformer, Level1CanBeFinished) { finishLevel("level1"); }
+LEAGUE_TEST(Platformer, Level2CanBeFinished) { finishLevel("level2"); }
 
 // Wait for 20 seconds, and count what has dropped from the sky.
-TEST(platformer, the_last_level_fills_with_objects) {
+LEAGUE_TEST(Platformer, TheLastLevelFillsWithObjects) {
     Game game("level3");
 
     // Drops come every 0.4 seconds, so 40 of them take 16 seconds.
     game.step(60 * 20);
-    CHECK(game.error().empty());
+    LEAGUE_CHECK(game.error().empty());
     int objects = 0;
 
     // Count everything that is a crate or a ball. The spawner stops at 40.
-    for (const Entity& e : game.scene().world.entities())
+    for (const Entity& e : game.scene().world().entities())
         if (e.tag == "crate" || e.tag == "ball") ++objects;
-    CHECK(objects == 40);
+    LEAGUE_CHECK(objects == 40);
 }
 
 // Another bug that we once had: landing between two spikes counted twice.
-TEST(platformer, two_spikes_at_once_are_one_death) {
+LEAGUE_TEST(Platformer, TwoSpikesAtOnceAreOneDeath) {
     Game game("level1");
     game.step(5);
 
@@ -257,8 +262,8 @@ TEST(platformer, two_spikes_at_once_are_one_death) {
     // contacts in one step.
     //
     // The spikes are centred at 29.5 and 30.5, so this touches both together.
-    game.scene().physics.teleport(game.player(), {30, 2.6f});
+    game.scene().physics().teleport(game.player(), {30, 2.6f});
     game.step(10);
-    CHECK(game.hud("deaths") == "Deaths 1");
-    CHECK_NEAR(game.player().transform.position.x, 2.5f, 0.05f);
+    LEAGUE_CHECK(game.hud("deaths") == "Deaths 1");
+    LEAGUE_CHECK_NEAR(game.player().transform.position.x, 2.5f, 0.05f);
 }

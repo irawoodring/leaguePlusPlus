@@ -15,21 +15,17 @@
 
 #ifndef LEAGUE_ENGINE_SERVICES_RENDERER_H_
 #define LEAGUE_ENGINE_SERVICES_RENDERER_H_
+#include <SDL3/SDL.h>
 
 // For std::unique_ptr, which is explained further down.
 #include <memory>
 #include <string>
 
 #include "math/shapes.h"
+#include "platform/window.h"
 #include "services/texture.h"
 
-struct SDL_Renderer;
-
-namespace eng {
-
-// A forward declaration, as in window.h. We only refer to a Window here, so
-// the compiler does not need to know its details yet.
-class Window;
+namespace league {
 
 // Decides which part of the world is on the screen. Moving the camera to the
 // right makes everything seem to slide to the left.
@@ -46,7 +42,7 @@ struct Camera {
     // Converts a place on the screen into a place in the world. This tells you
     // what the mouse is pointing at:
     //
-    //     const Vec2 target = world.camera.toWorld(services.input.mouse());
+    //     const Vec2 target = world.camera().toWorld(services.input.mouse());
     Vec2 toWorld(Vec2 pixels) const;
 };
 
@@ -81,7 +77,7 @@ public:
     void present();
 
     // Chooses the view for all the World functions that are called after this.
-    void setCamera(const Camera& c) { camera = c; }
+    void set_camera(const Camera& c) { camera = c; }
 
     // --- World: positions and sizes are in metres. ---
     //
@@ -119,7 +115,7 @@ public:
 
     // Returns the size of the picture in pixels. It never changes during a
     // game.
-    Vec2 screenSize() const { return size; }
+    Vec2 screen_size() const { return size; }
 
     // Converts a place in the window into a place in the picture. They differ
     // when the player has made the window larger, or when there are black bars
@@ -148,6 +144,6 @@ private:
     Vec2 size;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_SERVICES_RENDERER_H_

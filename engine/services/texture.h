@@ -11,10 +11,9 @@
 #ifndef LEAGUE_ENGINE_SERVICES_TEXTURE_H_
 #define LEAGUE_ENGINE_SERVICES_TEXTURE_H_
 
-// Only the name is needed here. See window.h for why.
-struct SDL_Texture;
+#include <SDL3/SDL.h>
 
-namespace eng {
+namespace league {
 
 // Owns one image on the GPU. Create textures through Assets or Renderer.
 //
@@ -45,6 +44,6 @@ private:
     SDL_Texture* texture;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_SERVICES_TEXTURE_H_

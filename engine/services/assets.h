@@ -10,26 +10,21 @@
 
 #ifndef LEAGUE_ENGINE_SERVICES_ASSETS_H_
 #define LEAGUE_ENGINE_SERVICES_ASSETS_H_
-
-// std::filesystem understands file paths on every operating system.
-#include <filesystem>
 #include <map>
 #include <memory>
 #include <string>
 
-namespace eng {
+#include "services/audio.h"
+#include "services/renderer.h"
+#include "services/texture.h"
 
-// Forward declarations, because this header only refers to these types.
-class Audio;
-class Renderer;
-class Texture;
-struct Sound;
+namespace league {
 
 // Loads each file once and keeps it. Assets is the OWNER of every picture and
 // sound, so the pointers it returns stay valid until the engine shuts down.
 // Everyone else only borrows them. Example:
 //
-//     sprite.texture = services.assets.texture("tiles.png");
+//     sprite.texture = services.assets.GetTexture("tiles.png");
 class Assets {
 public:
     // Remembers where to look for files. Nothing is loaded yet.
@@ -38,27 +33,26 @@ public:
     // are passed in. Both must outlive this object. Needing something and being
     // given it from outside is called DEPENDENCY INJECTION. It only means "do
     // not reach for a global variable".
-    Assets(Renderer& renderer, Audio& audio, std::filesystem::path folder);
+    Assets(Renderer& renderer, Audio& audio, std::string folder);
 
-    // Frees every picture and sound. The body is in the .cc file, because
-    // deleting a Texture requires its full details, and here we only know its
-    // name.
-    ~Assets();
+    // There is one Assets, and everybody shares it. See window.h.
+    Assets(const Assets&) = delete;
+    Assets& operator=(const Assets&) = delete;
 
     // Returns a picture, and loads it if this is the first time. "file" is a
     // name inside the asset folder, such as "tiles.png". Never returns null: if
     // the file is missing, you get a pink chessboard.
-    const Texture* texture(const std::string& file);
+    const Texture* GetTexture(const std::string& file);
 
     // Returns a sound, in the same way. Returns null if it cannot be loaded.
-    const Sound* sound(const std::string& file);
+    const Sound* GetSound(const std::string& file);
 
 private:
     // REFERENCE MEMBERS. The Renderer and Audio belong to the Engine, which
     // outlives us, so it is safe to refer to them.
     Renderer& renderer;
     Audio& audio;
-    std::filesystem::path folder;
+    std::string folder;
 
     // From file names to the things we have already loaded. When Assets is
     // destroyed, so are the maps, and everything they own.
@@ -66,6 +60,6 @@ private:
     std::map<std::string, std::shared_ptr<const Sound>> sounds;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_SERVICES_ASSETS_H_

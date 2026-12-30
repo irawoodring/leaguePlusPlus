@@ -22,7 +22,7 @@
 // To find out where the mouse is in the picture.
 #include "services/renderer.h"
 
-namespace eng {
+namespace league {
 
 // Keys and mouse buttons share one list, so that down() and pressed() work for
 // both. SDL numbers the keys from 0 to 511, and the buttons from 1. So we add
@@ -220,4 +220,4 @@ void Input::poll(const Renderer& renderer) {
 // A press lasts for exactly one step of the game. See Engine::step().
 void Input::endStep() { justPressed.clear(); }
 
-}  // namespace eng
+}  // namespace league

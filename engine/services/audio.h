@@ -9,18 +9,25 @@
 
 #ifndef LEAGUE_ENGINE_SERVICES_AUDIO_H_
 #define LEAGUE_ENGINE_SERVICES_AUDIO_H_
+#include <SDL3/SDL.h>
+
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
 
-struct SDL_AudioStream;
+namespace league {
 
-namespace eng {
+// One loaded sound, kept in memory.
+struct Sound {
+    // How to read the numbers: how many there are per second, how many channels
+    // (1 for mono, 2 for stereo), and how large each one is.
+    SDL_AudioSpec format{};
 
-// One loaded sound effect. This is our own forward declaration: other code can
-// hold a pointer to a Sound, but only audio.cc, where it is defined, needs to
-// know what is inside one.
-struct Sound;
+    // The sound itself, as plain bytes. Because it is a vector, it frees its
+    // own memory, and Sound needs no destructor.
+    std::vector<uint8_t> samples;
+};
 
 // Plays short sounds, and one piece of music. If the computer has no audio
 // device, it stays silent, and everything else still works. Example:
@@ -65,12 +72,12 @@ public:
     void stopMusic();
 
     // Returns the music that is playing now, or null if there is none.
-    const Sound* currentMusic() const { return music; }
+    const Sound* current_music() const { return music; }
 
     // Switches all sound off, or on again. Everything carries on silently, so
     // the music is in the right place when it comes back.
-    void setMuted(bool mute);
-    bool isMuted() const { return muted; }
+    void set_muted(bool mute);
+    bool muted() const { return muted_; }
 
     // Keeps the music going. The engine calls this once per picture. Games do
     // not need to.
@@ -78,7 +85,7 @@ public:
 
 private:
     // SDL's number for the loudspeaker. Zero means that we have none.
-    unsigned int device = 0;
+    SDL_AudioDeviceID device = 0;
 
     // Each voice plays one sound at a time. This is a list, so that several
     // sounds can be heard at once.
@@ -88,9 +95,9 @@ private:
     // free one. And the piece that it repeats, which belongs to somebody else.
     SDL_AudioStream* musicVoice = nullptr;
     const Sound* music = nullptr;
-    bool muted = false;
+    bool muted_ = false;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_SERVICES_AUDIO_H_

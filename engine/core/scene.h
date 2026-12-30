@@ -29,7 +29,7 @@
 #include "systems/physics.h"
 #include "world/world.h"
 
-namespace eng {
+namespace league {
 
 // One screen of a game, such as a title or a level. Games inherit from this.
 //
@@ -37,24 +37,31 @@ namespace eng {
 // deleting a Level through a Scene pointer would clean up only half of it.
 class Scene {
 public:
+    // "= default" asks the compiler to write the usual version for us.
+    Scene() = default;
+
+    // A scene owns its world, so it cannot be copied. See window.h.
+    Scene(const Scene&) = delete;
+    Scene& operator=(const Scene&) = delete;
+
     // Any class with virtual functions needs a virtual destructor. Otherwise,
     // deleting a Level through a Scene pointer would clean up only half of it.
     virtual ~Scene() = default;
 
     // Called once, when the scene begins. Spawn your entities here. A parameter
-    // without a name is one that this version does not use.
-    virtual void start(Services&) {}
+    // whose name is only a comment is one that this version does not use.
+    virtual void start(Services& /*services*/) {}
 
-    // Called 60 times a second. The rules of the game go here. The float is the
+    // Called 60 times a second. The rules of the game go here. "dt" is the
     // length of the step, in seconds.
-    virtual void update(Services&, float) {}
+    virtual void update(Services& /*services*/, float /*dt*/) {}
 
     // Called for each new contact, just after the physics has moved everything.
-    virtual void onContact(Services&, const Contact&) {}
+    virtual void onContact(Services& /*services*/, const Contact& /*contact*/) {}
 
     // Called after the world has been drawn, for scores and menus. Use the
     // renderer's screen functions.
-    virtual void drawOverlay(Renderer&) {}
+    virtual void drawOverlay(Renderer& /*renderer*/) {}
 
     // Returns more lines for the inspector to show about this entity. If your
     // scene keeps facts of its own, such as health, you can add them here:
@@ -63,15 +70,22 @@ public:
     //         if (id != player) return {};
     //         return {"health: " + std::to_string(health)};
     //     }
-    virtual std::vector<std::string> describe(EntityId) { return {}; }
+    virtual std::vector<std::string> describe(EntityId /*id*/) { return {}; }
 
-    // Members are destroyed in reverse order, so the entities (which own
-    // bodies) go first, and then the physics world those bodies live in.
-    Physics physics;
-    World world;
+    // These return the entities of this scene, and the laws of nature that they
+    // obey. The results are references, so you can change what they refer to:
+    //
+    //     world().spawn(std::move(entity));
+    //
+    // The members themselves are private, and end in "_". Functions like these,
+    // which only give access to a member, are called ACCESSORS.
+    World& world() { return world_; }
+    Physics& physics() { return physics_; }
 
-    // The colour behind everything: red, green, blue and alpha.
-    Color background{40, 44, 60, 255};
+    // Returns, and changes, the colour behind everything: red, green, blue and
+    // alpha.
+    Color background() const { return background_; }
+    void set_background(Color color) { background_ = color; }
 
 protected:
     // Switches to another scene. This takes effect at the end of the step, when
@@ -97,8 +111,14 @@ private:
     // scene comes next.
     friend class Engine;
     std::unique_ptr<Scene> next;
+
+    // Members are destroyed in reverse order, so the entities (which own
+    // bodies) go first, and then the physics world those bodies live in.
+    Physics physics_;
+    World world_;
+    Color background_{40, 44, 60, 255};
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_CORE_SCENE_H_

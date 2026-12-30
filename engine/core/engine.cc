@@ -16,7 +16,7 @@
 #include "platform/log.h"
 #include "systems/sprites.h"
 
-namespace eng {
+namespace league {
 
 // Members are created in the order they are listed in the class: the window
 // first, because the renderer needs it, and then the renderer, because the
@@ -26,7 +26,7 @@ Engine::Engine(const Config& c)
       window(c.title, c.width, c.height, c.headless),
       renderer(window),
       assets(renderer, audio, c.assetFolder),
-      services{input, audio, assets} {}
+      services{input_, audio, assets} {}
 
 // Makes "next" the current scene.
 void Engine::enter(std::unique_ptr<Scene> next) {
@@ -43,20 +43,20 @@ void Engine::enter(std::unique_ptr<Scene> next) {
     scene = std::move(next);
 
     // The new scene numbers its entities from 1 again.
-    inspector.clear();
+    inspector_.clear();
 
     // Tell the camera how large the picture is, so that it can convert between
     // pixels and metres.
-    scene->world.camera.screenSize = renderer.screenSize();
+    scene->world().camera().screenSize = renderer.screen_size();
 
     // Let the new scene set itself up.
     scene->start(services);
 
     // Whatever start() spawned should be there for the very first step.
-    scene->world.flush();
+    scene->world().flush();
 
     // Do not slide the camera in from wherever it was before.
-    scene->world.camera.previousCenter = scene->world.camera.center;
+    scene->world().camera().previousCenter = scene->world().camera().center;
 }
 
 // A public name for the same thing.
@@ -70,34 +70,34 @@ void Engine::start(std::unique_ptr<Scene> first) { enter(std::move(first)); }
 // here. While the game is paused, presses are not forgotten at the end of the
 // step, and so F2 would be seen again and again.
 bool Engine::handleEngineKeys() {
-    if (input.pressed("quit")) input.requestQuit();
+    if (input_.pressed("quit")) input_.requestQuit();
 
     // "!showBodies" is the opposite of what it was, so F1 turns the view on and
     // off.
-    if (input.consume("debug")) showBodies = !showBodies;
+    if (input_.consume("debug")) showBodies = !showBodies;
 
     // F4 switches the sound off and on, which your neighbours will like.
-    if (input.consume("mute")) audio.setMuted(!audio.isMuted());
+    if (input_.consume("mute")) audio.set_muted(!audio.muted());
 
     // F2 stops the game, or lets it go on.
-    if (input.consume("debug_pause")) {
+    if (input_.consume("debug_pause")) {
         paused = !paused;
 
         // Whatever was pressed during the pause is old news by now. Without
         // this, the player might jump as soon as the game goes on.
-        if (!paused) input.endStep();
+        if (!paused) input_.endStep();
     }
 
     // During a pause, a click chooses something to inspect. It is not meant for
     // the game, so forget whatever else that mouse button does, such as
     // shooting.
-    if (paused && input.pressed("debug_select")) {
-        input.forgetKeysOf("debug_select");
-        inspector.select(scene->world, scene->world.camera.toWorld(input.mouse()));
+    if (paused && input_.pressed("debug_select")) {
+        input_.forgetKeysOf("debug_select");
+        inspector_.select(scene->world(), scene->world().camera().toWorld(input_.mouse()));
     }
 
     // F3 takes one step. If the game was still running, it stops it first.
-    if (input.consume("debug_step")) {
+    if (input_.consume("debug_step")) {
         paused = true;
         return true;
     }
@@ -111,10 +111,10 @@ bool Engine::handleEngineKeys() {
 // 4. Tell the game what bumped into what.
 // 5. Add and remove entities, now that nobody is looping over them.
 void Engine::step() {
-    World& world = scene->world;
+    World& world = scene->world();
 
     // 1. Remember. This is needed to draw smoothly in between steps.
-    world.camera.previousCenter = world.camera.center;
+    world.camera().previousCenter = world.camera().center;
 
     // "Entity&" with the & is important. Without it, "e" would be a copy, and
     // we would be changing the copy instead of the real entity.
@@ -133,15 +133,15 @@ void Engine::step() {
     scene->update(services, stepTime);
 
     // 3. Physics.
-    scene->physics.step(world, stepTime);
+    scene->physics().step(world, stepTime);
 
     // 4. Contacts.
-    for (const Contact& contact : scene->physics.contacts()) scene->onContact(services, contact);
+    for (const Contact& contact : scene->physics().contacts()) scene->onContact(services, contact);
 
     // 5. Tidy up.
     animateSprites(world, stepTime);
     world.flush();
-    input.endStep();
+    input_.endStep();
 
     // Only change scene here, at the very end. If a scene were deleted in the
     // middle of its own update(), it would crash.
@@ -154,35 +154,35 @@ void Engine::step() {
 
 // Copy the camera, so that we can adjust it for this one picture.
 void Engine::draw(float alpha) {
-    Camera camera = scene->world.camera;
+    Camera camera = scene->world().camera();
     camera.center = lerp(camera.previousCenter, camera.center, alpha);
 
     // From now on, everything is drawn as this camera sees it.
-    renderer.setCamera(camera);
+    renderer.set_camera(camera);
 
     // Later things are painted over earlier ones, so draw from back to front.
-    renderer.begin(scene->background);
-    drawSprites(scene->world, renderer, alpha);
-    if (showBodies) drawBodies(scene->world, renderer, alpha);
+    renderer.begin(scene->background());
+    drawSprites(scene->world(), renderer, alpha);
+    if (showBodies) drawBodies(scene->world(), renderer, alpha);
     scene->drawOverlay(renderer);
 
     // Remind people that the sound is off, in the bottom right corner. It is
     // easy to forget, and then to look for a mistake that is not there.
-    if (audio.isMuted()) {
+    if (audio.muted()) {
         const std::string text = "MUTED  F4: sound on";
-        const Vec2 corner = renderer.screenSize() - Vec2{Renderer::textWidth(text, 2) + 16, 32};
-        renderer.fillScreenRect({corner.x, corner.y, renderer.screenSize().x - corner.x, 32}, {0, 0, 0, 200});
+        const Vec2 corner = renderer.screen_size() - Vec2{Renderer::textWidth(text, 2) + 16, 32};
+        renderer.fillScreenRect({corner.x, corner.y, renderer.screen_size().x - corner.x, 32}, {0, 0, 0, 200});
         renderer.drawText(corner + Vec2{8, 8}, text, 2, {255, 220, 90, 255});
     }
 
     // Say that the game is paused, in the top right corner. Otherwise somebody
     // who pressed F2 by accident would think that it had crashed.
     if (paused) {
-        inspector.draw(*scene, renderer);
+        inspector_.draw(*scene, renderer);
         const std::string text = "PAUSED at step " + std::to_string(stepsTaken) + "  F2: go on  F3: one step";
         const float width = Renderer::textWidth(text, 2) + 16;
-        renderer.fillScreenRect({renderer.screenSize().x - width, 0, width, 32}, {0, 0, 0, 200});
-        renderer.drawText({renderer.screenSize().x - width + 8, 8}, text, 2, {255, 220, 90, 255});
+        renderer.fillScreenRect({renderer.screen_size().x - width, 0, width, 32}, {0, 0, 0, 200});
+        renderer.drawText({renderer.screen_size().x - width + 8, 8}, text, 2, {255, 220, 90, 255});
     }
 }
 
@@ -215,7 +215,7 @@ void Engine::run() {
     Clock clock;
 
     // How much real time has passed since the last time round?
-    while (!input.quitRequested()) {
+    while (!input_.quit_requested()) {
         const float elapsed = clock.restart();
 
         // If the computer goes to sleep for an hour, there would be 216,000
@@ -226,27 +226,27 @@ void Engine::run() {
         accumulator += config.maxSteps > 0 ? stepTime : std::min(elapsed, 0.25f);
 
         // Find out what the player has done.
-        input.poll(renderer);
+        input_.poll(renderer);
 
         // Music needs regular attention, even while the game is paused.
         audio.update();
 
         // Take steps until there is less than one step's worth of time in the
         // jar.
-        while (accumulator >= stepTime && !input.quitRequested()) {
+        while (accumulator >= stepTime && !input_.quit_requested()) {
             step();
             accumulator -= stepTime;
 
             // Count the step, and stop if that was the last one we were asked
             // for.
-            if (++steps == config.maxSteps) input.requestQuit();
+            if (++steps == config.maxSteps) input_.requestQuit();
         }
 
         // What is left in the jar tells us how far we are towards the next
         // step, from 0 to 1.
         draw(accumulator / stepTime);
         // Read the picture before present(), which may discard it.
-        if (input.quitRequested() && !config.screenshot.empty())
+        if (input_.quit_requested() && !config.screenshot.empty())
             renderer.saveScreenshot(config.screenshot);
         renderer.present();
     }
@@ -285,4 +285,4 @@ int runGame(Config config, std::unique_ptr<Scene> (*makeFirstScene)(), int argc,
     }
 }
 
-}  // namespace eng
+}  // namespace league

@@ -12,19 +12,7 @@
 // For logError(), which tells the programmer about problems.
 #include "platform/log.h"
 
-namespace eng {
-
-// A sound in memory. Here are the full details of the type that audio.h only
-// mentioned.
-struct Sound {
-    // How to read the numbers: how many there are per second, how many channels
-    // (1 for mono, 2 for stereo), and how large each one is.
-    SDL_AudioSpec format{};
-
-    // The sound itself, as plain bytes. Because it is a vector, it frees its
-    // own memory, and Sound needs no destructor.
-    std::vector<Uint8> samples;
-};
+namespace league {
 
 // A subsystem is one part of SDL. Window started the video part.
 Audio::Audio() {
@@ -148,9 +136,9 @@ void Audio::stopMusic() {
 
 // The loudspeaker has a volume of its own, on top of the volume of each voice.
 // So one line is enough to silence them all.
-void Audio::setMuted(bool mute) {
-    muted = mute;
-    if (device) SDL_SetAudioDeviceGain(device, muted ? 0.0f : 1.0f);
+void Audio::set_muted(bool mute) {
+    muted_ = mute;
+    if (device) SDL_SetAudioDeviceGain(device, muted_ ? 0.0f : 1.0f);
 }
 
 // HOW MUSIC REPEATS
@@ -180,4 +168,4 @@ void Audio::update() {
         if (!SDL_PutAudioStreamData(musicVoice, music->samples.data(), size)) return;
 }
 
-}  // namespace eng
+}  // namespace league

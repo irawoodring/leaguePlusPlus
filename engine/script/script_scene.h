@@ -8,14 +8,13 @@
 
 #ifndef LEAGUE_ENGINE_SCRIPT_SCRIPT_SCENE_H_
 #define LEAGUE_ENGINE_SCRIPT_SCRIPT_SCENE_H_
-#include <filesystem>
 #include <memory>
 #include <string>
 
 #include "core/scene.h"
 #include "script/scripts.h"
 
-namespace eng {
+namespace league {
 
 // A scene whose whole game is written in Lua.
 //
@@ -24,7 +23,7 @@ class ScriptScene : public Scene {
 public:
     // Remembers the folder that holds the Lua files, and the name of the first
     // level. Nothing is loaded until start().
-    ScriptScene(std::filesystem::path folder, std::string firstLevel);
+    ScriptScene(std::string folder, std::string firstLevel);
 
     // Starts Lua, and loads the first level.
     //
@@ -41,18 +40,18 @@ public:
     std::vector<std::string> describe(EntityId id) override;
 
     // Returns the scripts, for the tests. Only call this after start().
-    Scripts& getScripts() { return *scripts; }
+    Scripts& scripts() { return *scripts_; }
 
 private:
     // Remembered from the constructor until start() needs them.
     //
     // The scripts cannot be created until start(), when we are given the
     // Services. So this is a pointer, which is empty at first.
-    std::filesystem::path folder;
+    std::string folder;
     std::string firstLevel;
-    std::unique_ptr<Scripts> scripts;
+    std::unique_ptr<Scripts> scripts_;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_SCRIPT_SCRIPT_SCENE_H_

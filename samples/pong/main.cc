@@ -12,7 +12,7 @@
 
 // argc and argv are the words that were typed after the program's name.
 int main(int argc, char** argv) {
-    eng::Config config;
+    league::Config config;
     config.title = "Pong";
 
     // GAME_FOLDER is the path of this folder. CMakeLists.txt fills it in.
@@ -20,5 +20,5 @@ int main(int argc, char** argv) {
 
     // makePong has no brackets after it. We are not calling it, but handing the
     // function itself to the engine, which calls it when it is ready.
-    return eng::runGame(config, makePong, argc, argv);
+    return league::runGame(config, pong::makePong, argc, argv);
 }

@@ -10,7 +10,7 @@
 #define LEAGUE_ENGINE_SYSTEMS_SPRITES_H_
 #include "world/world.h"
 
-namespace eng {
+namespace league {
 
 // Starts an animation by its name. Has no effect if it is already playing.
 void playAnimation(Sprite& sprite, const std::string& name);
@@ -27,6 +27,6 @@ void drawSprites(World& world, Renderer& renderer, float alpha);
 // same as in drawSprites().
 void drawBodies(World& world, Renderer& renderer, float alpha);
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_SYSTEMS_SPRITES_H_

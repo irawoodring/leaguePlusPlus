@@ -12,7 +12,7 @@
 #define LEAGUE_ENGINE_PLATFORM_LOG_H_
 #include <string>
 
-namespace eng {
+namespace league {
 
 // Writes an ordinary message to the terminal, on a line of its own.
 //
@@ -28,6 +28,6 @@ void logInfo(const std::string& message);
 // them.
 void logError(const std::string& message);
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_PLATFORM_LOG_H_

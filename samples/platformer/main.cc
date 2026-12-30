@@ -11,10 +11,10 @@
 #include "script/script_scene.h"
 
 // The names that we use from the engine. See pong.cc for an explanation.
-using eng::Config;
-using eng::Scene;
-using eng::ScriptScene;
-using eng::runGame;
+using league::Config;
+using league::Scene;
+using league::ScriptScene;
+using league::runGame;
 
 int main(int argc, char** argv) {
     Config config;
@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
             auto scene = std::make_unique<ScriptScene>(GAME_FOLDER, "level1");
 
             // A light blue sky.
-            scene->background = {126, 190, 230, 255};
+            scene->set_background({126, 190, 230, 255});
             return scene;
         },
         argc, argv);

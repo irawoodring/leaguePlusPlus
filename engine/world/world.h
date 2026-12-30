@@ -10,7 +10,7 @@
 #include "services/renderer.h"
 #include "world/entity.h"
 
-namespace eng {
+namespace league {
 
 // Owns every entity in a scene. Example:
 //
@@ -28,6 +28,12 @@ namespace eng {
 // wanted, and do it all at the end of the step, when nobody is reading.
 class World {
 public:
+    World() = default;
+
+    // Two worlds cannot share their entities. See window.h.
+    World(const World&) = delete;
+    World& operator=(const World&) = delete;
+
     // Adds an entity, and returns its new id, so that you can refer to it
     // later. "Spawn" is the games word for bringing something into the world.
     //
@@ -62,8 +68,14 @@ public:
     // step.
     void flush();
 
-    // The view of this world that gets drawn.
-    Camera camera;
+    // Returns the view of this world that gets drawn. The result is a reference,
+    // so you can change it:
+    //
+    //     world.camera().center = {3, 2};
+    //
+    // The second version is for a World that may not be changed.
+    Camera& camera() { return camera_; }
+    const Camera& camera() const { return camera_; }
 
 private:
     // "active" are in the world. "pending" are waiting for the next flush().
@@ -71,8 +83,9 @@ private:
     std::vector<Entity> active;
     std::vector<Entity> pending;
     EntityId nextId = 1;
+    Camera camera_;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_WORLD_WORLD_H_

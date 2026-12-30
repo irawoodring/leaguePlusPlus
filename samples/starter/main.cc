@@ -29,15 +29,15 @@
 #include "core/engine.h"
 
 // The names that we use from the engine. See pong.cc for an explanation.
-using eng::Config;
-using eng::Entity;
-using eng::EntityId;
-using eng::Renderer;
-using eng::Scene;
-using eng::Services;
-using eng::Sprite;
-using eng::Vec2;
-using eng::runGame;
+using league::Config;
+using league::Entity;
+using league::EntityId;
+using league::Renderer;
+using league::Scene;
+using league::Services;
+using league::Sprite;
+using league::Vec2;
+using league::runGame;
 
 // A namespace without a name keeps everything inside it private to this file.
 namespace {
@@ -51,7 +51,7 @@ public:
     // Sets up the game. This runs once.
     void start(Services&) override {
         // Red, green, blue and alpha, each from 0 to 255.
-        background = {30, 34, 48, 255};
+        set_background({30, 34, 48, 255});
 
         // An entity with a Sprite but no picture is drawn as a plain box.
         Entity square;
@@ -61,7 +61,7 @@ public:
         square.sprite->tint = {110, 200, 255, 255};
 
         // Hand it over to the world, and keep its id, to find it again later.
-        player = world.spawn(std::move(square));
+        player = world().spawn(std::move(square));
     }
 
     // Applies the rules. This runs 60 times a second, and dt is 1/60.
@@ -70,7 +70,7 @@ public:
         const Vec2 direction{services.input.axis("horizontal"), services.input.axis("vertical")};
 
         // find() returns null if the entity has been destroyed, so always ask.
-        if (Entity* p = world.find(player)) p->transform.position += direction * playerSpeed * dt;
+        if (Entity* p = world().find(player)) p->transform.position += direction * playerSpeed * dt;
     }
 
     // Draws text on top of the game. Positions are in pixels, from the top

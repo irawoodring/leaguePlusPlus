@@ -20,6 +20,7 @@ add_executable(engine_tests
     test_scripts.cc
     test_platformer.cc
     test_pong.cc
+    temporary_folder.cc
     ${PROJECT_SOURCE_DIR}/samples/pong/pong.cc)
 
 # The tests use the engine, just as a game does.
@@ -32,7 +33,8 @@ target_include_directories(engine_tests PRIVATE ${PROJECT_SOURCE_DIR}/samples/po
 target_compile_definitions(engine_tests PRIVATE
     PLATFORMER_FOLDER="${PROJECT_SOURCE_DIR}/samples/platformer"
     PONG_FOLDER="${PROJECT_SOURCE_DIR}/samples/pong"
-    STARTER_LUA_FOLDER="${PROJECT_SOURCE_DIR}/samples/starter_lua")
+    STARTER_LUA_FOLDER="${PROJECT_SOURCE_DIR}/samples/starter_lua"
+    TEMPORARY_FOLDER="${CMAKE_BINARY_DIR}/temporary")
 
 # A new group of tests needs its name in this list too. Then it shows up as a
 # line of its own when you run CTest, and runs at the same time as the others.
@@ -40,7 +42,7 @@ target_compile_definitions(engine_tests PRIVATE
 # "foreach" repeats the lines below for each word in the list.
 #
 # One CTest entry for each suite, so they can run at the same time.
-foreach(suite math world physics engine scripts platformer pong)
+foreach(suite Math World Physics Engine Scripts Platformer Pong)
     add_test(NAME ${suite} COMMAND engine_tests ${suite})
 
     # Stop any test that takes longer than a minute.

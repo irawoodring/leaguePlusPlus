@@ -13,7 +13,7 @@
 // For std::runtime_error, used below.
 #include <stdexcept>
 
-namespace eng {
+namespace league {
 
 // "Window::" means that this function belongs to the class Window.
 //
@@ -63,4 +63,4 @@ Window::~Window() {
     SDL_Quit();
 }
 
-}  // namespace eng
+}  // namespace league

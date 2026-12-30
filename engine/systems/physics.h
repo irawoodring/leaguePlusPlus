@@ -20,7 +20,7 @@
 
 #include "world/world.h"
 
-namespace eng {
+namespace league {
 
 // Two entities that started touching during the last step. It tells the game
 // about a collision, so that it can react: pick up the coin, or lose a life.
@@ -109,6 +109,6 @@ private:
     std::vector<Contact> found;
 };
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_SYSTEMS_PHYSICS_H_

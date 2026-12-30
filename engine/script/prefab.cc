@@ -32,7 +32,7 @@
 #include "script/script_state.h"
 #include "services/assets.h"
 
-namespace eng {
+namespace league {
 
 // Reads a list of two numbers, so {1, 2} in Lua becomes Vec2{1, 2}. Returns the
 // fallback if the key is not there.
@@ -68,7 +68,7 @@ Color readColor(const sol::table& t) {
     // We need the same steps for all four, so they go into a small lambda. A
     // number that is left out counts as 255.
     const auto channel = [&](int i) {
-        return static_cast<std::uint8_t>(std::clamp(readField<int>(t, i, 255), 0, 255));
+        return static_cast<uint8_t>(std::clamp(readField<int>(t, i, 255), 0, 255));
     };
     return {channel(1), channel(2), channel(3), channel(4)};
 }
@@ -85,7 +85,7 @@ static Sprite readSprite(const sol::table& t, Assets& assets) {
     const std::string file = readField<std::string>(t, "texture", "");
 
     // No file name is fine. The sprite is then a plain coloured box.
-    if (!file.empty()) s.texture = assets.texture(file);
+    if (!file.empty()) s.texture = assets.GetTexture(file);
 
     // Which part of the picture to use.
     const sol::table source = readField<sol::table>(t, "source", sol::lua_nil);
@@ -243,4 +243,4 @@ EntityId spawnPrefab(ScriptState& s, const std::string& name, Vec2 position) {
     return s.world.spawn(makePrefab(s, prefabs.as<sol::table>(), name, position));
 }
 
-}  // namespace eng
+}  // namespace league

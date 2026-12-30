@@ -12,7 +12,11 @@
 
 #include "core/scene.h"
 
+namespace pong {
+
 // Returns Pong's first scene: the title screen.
-std::unique_ptr<eng::Scene> makePong();
+std::unique_ptr<league::Scene> makePong();
+
+}  // namespace pong
 
 #endif  // LEAGUE_SAMPLES_PONG_PONG_H_

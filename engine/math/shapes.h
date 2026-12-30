@@ -9,7 +9,7 @@
 #ifndef LEAGUE_ENGINE_MATH_SHAPES_H_
 #define LEAGUE_ENGINE_MATH_SHAPES_H_
 
-// <cstdint> has whole numbers of an exact size, such as std::uint8_t.
+// <cstdint> has whole numbers of an exact size, such as uint8_t.
 // <optional> has std::optional, which is explained further down.
 #include <cstdint>
 #include <optional>
@@ -17,7 +17,7 @@
 // Quotation marks mean one of our own files. The path starts from engine/.
 #include "math/vec2.h"
 
-namespace eng {
+namespace league {
 
 // A rectangle of pixels in an image. (x, y) is the top-left corner.
 //
@@ -32,10 +32,10 @@ struct Rect {
 // solid it is, from 0 (invisible) to 255 (solid). The defaults make solid
 // white.
 //
-// std::uint8_t is a whole number stored in 8 bits (one byte), so it can only
+// uint8_t is a whole number stored in 8 bits (one byte), so it can only
 // hold 0 to 255. That is exactly the range a screen uses.
 struct Color {
-    std::uint8_t r = 255, g = 255, b = 255, a = 255;
+    uint8_t r = 255, g = 255, b = 255, a = 255;
 };
 
 // An axis-aligned box in the world, stored as a centre and half its size.
@@ -91,6 +91,6 @@ inline std::optional<Vec2> separation(const Box& a, const Box& b) {
     return Vec2{0, d.y < 0 ? -overlapY : overlapY};
 }
 
-}  // namespace eng
+}  // namespace league
 
 #endif  // LEAGUE_ENGINE_MATH_SHAPES_H_

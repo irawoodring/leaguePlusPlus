@@ -10,6 +10,7 @@
 # the engine's own tests, and Pong's scenes from the sample.
 add_executable(assignment_tests
     ${PROJECT_SOURCE_DIR}/tests/main.cc
+    ${PROJECT_SOURCE_DIR}/tests/temporary_folder.cc
     tests/test_assignment1.cc
     tests/test_assignment2.cc
     tests/test_assignment3.cc
@@ -20,7 +21,8 @@ target_include_directories(assignment_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/samples/pong)
 target_compile_definitions(assignment_tests PRIVATE
     PLATFORMER_FOLDER="${PROJECT_SOURCE_DIR}/samples/platformer"
-    PONG_FOLDER="${PROJECT_SOURCE_DIR}/samples/pong")
+    PONG_FOLDER="${PROJECT_SOURCE_DIR}/samples/pong"
+    TEMPORARY_FOLDER="${CMAKE_BINARY_DIR}/temporary")
 
 # A CUSTOM TARGET is a command with a name. It builds whatever it needs first.
 # So this one line builds your code, and then tests it:
@@ -28,6 +30,6 @@ target_compile_definitions(assignment_tests PRIVATE
 #     cmake --build --preset debug --target assignment1
 foreach(number 1 2 3)
     add_custom_target(assignment${number}
-        COMMAND assignment_tests assignment${number}
+        COMMAND assignment_tests Assignment${number}
         USES_TERMINAL)
 endforeach()

@@ -14,11 +14,11 @@
 #include "core/engine.h"
 #include "pong.h"
 
-using eng::Color;
-using eng::Config;
-using eng::Engine;
-using eng::Entity;
-using eng::Vec2;
+using league::Color;
+using league::Config;
+using league::Engine;
+using league::Entity;
+using league::Vec2;
 
 namespace {
 
@@ -26,9 +26,8 @@ namespace {
 constexpr float courtTop = 5.6f;
 
 // Starts Pong, and presses Space to get past the title.
-struct PongGame {
-    Engine engine;
-
+class PongGame {
+public:
     // What happened in the last step.
     enum class Event { Nothing, PlayerHit, ComputerHit, PlayerLostPoint, ComputerLostPoint };
 
@@ -38,20 +37,20 @@ struct PongGame {
         c.assetFolder = std::string(PONG_FOLDER) + "/assets";
         return c;
     }
-    PongGame() : engine(config()) {
-        engine.start(makePong());
-        engine.getInput().simulate("confirm", true);
-        engine.step();
-        engine.getInput().simulate("confirm", false);
+    PongGame() : engine_(config()) {
+        engine_.start(pong::makePong());
+        engine_.input().simulate("confirm", true);
+        engine_.step();
+        engine_.input().simulate("confirm", false);
     }
 
     // The title screen has no entities, but the game has.
-    bool playing() { return !engine.currentScene().world.entities().empty(); }
+    bool playing() { return !engine_.current_scene().world().entities().empty(); }
 
     // The last three things that start() spawns are the player, the computer
     // and the ball. Please keep it that way.
-    Entity& fromEnd(std::size_t n) {
-        auto& all = engine.currentScene().world.entities();
+    Entity& fromEnd(size_t n) {
+        auto& all = engine_.current_scene().world().entities();
         return all.at(all.size() - n);
     }
     Entity& ball() { return fromEnd(1); }
@@ -61,7 +60,7 @@ struct PongGame {
     // Takes one step, and works out what happened by watching the ball.
     Event step() {
         const float before = ball().transform.position.x;
-        engine.step();
+        engine_.step();
 
         // The game is over, so the ball has left the court on that side.
         if (!playing()) return before < 0 ? Event::PlayerLostPoint : Event::ComputerLostPoint;
@@ -82,11 +81,15 @@ struct PongGame {
     // Holds the key that moves the player's paddle towards the ball.
     void followBall() {
         const float difference = ball().transform.position.y - player().transform.position.y;
-        engine.getInput().simulate("up", difference > 0.2f);
-        engine.getInput().simulate("down", difference < -0.2f);
+        engine_.input().simulate("up", difference > 0.2f);
+        engine_.input().simulate("down", difference < -0.2f);
     }
 
+    // Returns the engine that the game runs in.
+    Engine& engine() { return engine_; }
+
 private:
+    Engine engine_;
     float direction = 0;
 };
 
@@ -100,9 +103,9 @@ constexpr int threeMinutes = 60 * 180;
 }  // namespace
 
 // Task 1. Nobody touches the controls, so the computer wins.
-TEST(assignment1, the_first_to_three_points_wins) {
+LEAGUE_TEST(Assignment1, TheFirstToThreePointsWins) {
     PongGame game;
-    CHECK(game.playing());
+    LEAGUE_CHECK(game.playing());
 
     // Count the points on both sides.
     int lostByPlayer = 0, lostByComputer = 0;
@@ -111,15 +114,15 @@ TEST(assignment1, the_first_to_three_points_wins) {
         if (event == Event::PlayerLostPoint) ++lostByPlayer;
         if (event == Event::ComputerLostPoint) ++lostByComputer;
     }
-    CHECK(!game.playing());
-    CHECK(std::max(lostByPlayer, lostByComputer) == 3);
+    LEAGUE_CHECK(!game.playing());
+    LEAGUE_CHECK(std::max(lostByPlayer, lostByComputer) == 3);
 }
 
 // Task 2. A robot plays for a minute, and watches the colour of the ball.
-TEST(assignment1, the_ball_takes_the_colour_of_the_last_paddle) {
+LEAGUE_TEST(Assignment1, TheBallTakesTheColourOfTheLastPaddle) {
     PongGame game;
     const Color white{255, 255, 255, 255};
-    CHECK(sameColor(game.ball().sprite->tint, white));
+    LEAGUE_CHECK(sameColor(game.ball().sprite->tint, white));
 
     // Count the hits, to be sure that we have really seen some.
     int playerHits = 0, computerHits = 0;
@@ -143,16 +146,16 @@ TEST(assignment1, the_ball_takes_the_colour_of_the_last_paddle) {
             if (!sameColor(color, white)) ++notWhiteAfterPoint;
         }
     }
-    CHECK(playerHits > 0);
-    CHECK(computerHits > 0);
-    CHECK(wrongAfterHit == 0);
-    CHECK(notWhiteAfterPoint == 0);
+    LEAGUE_CHECK(playerHits > 0);
+    LEAGUE_CHECK(computerHits > 0);
+    LEAGUE_CHECK(wrongAfterHit == 0);
+    LEAGUE_CHECK(notWhiteAfterPoint == 0);
 }
 
 // Task 3. Lose one point on purpose, and look at the paddles.
-TEST(assignment1, losing_a_point_makes_your_paddle_longer) {
+LEAGUE_TEST(Assignment1, LosingAPointMakesYourPaddleLonger) {
     PongGame game;
-    CHECK_NEAR(game.player().sprite->size.y, 2, 0.01f);
+    LEAGUE_CHECK_NEAR(game.player().sprite->size.y, 2, 0.01f);
 
     // The computer might lose one first, so wait for the right event.
     int lostByComputer = 0;
@@ -161,27 +164,27 @@ TEST(assignment1, losing_a_point_makes_your_paddle_longer) {
         if (event == Event::ComputerLostPoint) ++lostByComputer;
         if (event == Event::PlayerLostPoint) break;
     }
-    CHECK(game.playing());
+    LEAGUE_CHECK(game.playing());
     if (!game.playing()) return;
 
-    CHECK_NEAR(game.player().sprite->size.y, 2.4f, 0.01f);
-    CHECK_NEAR(game.computer().sprite->size.y, 2 + 0.4f * static_cast<float>(lostByComputer), 0.01f);
+    LEAGUE_CHECK_NEAR(game.player().sprite->size.y, 2.4f, 0.01f);
+    LEAGUE_CHECK_NEAR(game.computer().sprite->size.y, 2 + 0.4f * static_cast<float>(lostByComputer), 0.01f);
 }
 
 // Task 3, continued. A longer paddle must still stop exactly at the wall.
-TEST(assignment1, a_longer_paddle_stays_inside_the_court) {
+LEAGUE_TEST(Assignment1, ALongerPaddleStaysInsideTheCourt) {
     PongGame game;
     for (int i = 0; i < threeMinutes && game.playing(); ++i)
         if (game.step() == Event::PlayerLostPoint) break;
-    CHECK(game.playing());
+    LEAGUE_CHECK(game.playing());
     if (!game.playing()) return;
 
     // Hold "up" during the pause before the serve. That is long enough to reach
     // the wall from the middle.
-    game.engine.getInput().simulate("up", true);
-    for (int i = 0; i < 45; ++i) game.engine.step();
+    game.engine().input().simulate("up", true);
+    for (int i = 0; i < 45; ++i) game.engine().step();
     const Entity& paddle = game.player();
     const float top = paddle.transform.position.y + paddle.sprite->size.y / 2;
     std::cout << "      the top of the paddle is at " << top << ", and the wall is at " << courtTop << "\n";
-    CHECK_NEAR(top, courtTop, 0.02f);
+    LEAGUE_CHECK_NEAR(top, courtTop, 0.02f);
 }

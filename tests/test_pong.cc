@@ -12,17 +12,16 @@
 #include "core/engine.h"
 #include "pong.h"
 
-using eng::Config;
-using eng::Engine;
-using eng::Entity;
-using eng::Vec2;
+using league::Config;
+using league::Engine;
+using league::Entity;
+using league::Vec2;
 
 namespace {
 
 // Starts Pong, and presses Space to get past the title.
-struct PongGame {
-    Engine engine;
-
+class PongGame {
+public:
     // "static" lets us call this before the PongGame exists. We have to,
     // because the engine needs these settings in order to be made.
     static Config config() {
@@ -31,8 +30,8 @@ struct PongGame {
         c.assetFolder = std::string(PONG_FOLDER) + "/assets";
         return c;
     }
-    PongGame() : engine(config()) {
-        engine.start(makePong());
+    PongGame() : engine_(config()) {
+        engine_.start(pong::makePong());
 
         // We are on the title screen, so begin the game.
         press("confirm");
@@ -40,21 +39,21 @@ struct PongGame {
 
     // Presses a key, lets the game notice it, and lets go again.
     void press(const std::string& action) {
-        engine.getInput().simulate(action, true);
-        engine.step();
-        engine.getInput().simulate(action, false);
+        engine_.input().simulate(action, true);
+        engine_.step();
+        engine_.input().simulate(action, false);
     }
 
     // Returns true during a game. The title screen has no entities, but the
     // game has the net, the paddles and the ball.
-    bool playing() { return !engine.currentScene().world.entities().empty(); }
+    bool playing() { return !engine_.current_scene().world().entities().empty(); }
 
     // The ball is spawned last, and the player's paddle is third from last.
     //
     // "auto&" is a reference to the list, whatever its exact type is. at() is
     // like square brackets, but it throws an error if the number is too large.
-    Entity& fromEnd(std::size_t n) {
-        auto& all = engine.currentScene().world.entities();
+    Entity& fromEnd(size_t n) {
+        auto& all = engine_.current_scene().world().entities();
         return all.at(all.size() - n);
     }
 
@@ -63,36 +62,42 @@ struct PongGame {
 
     // The player's paddle.
     Vec2 paddle() { return fromEnd(3).transform.position; }
+
+    // Returns the engine that the game runs in.
+    Engine& engine() { return engine_; }
+
+private:
+    Engine engine_;
 };
 
 }  // namespace
 
 // Leave the controls alone. The computer should win, sooner or later.
-TEST(pong, a_player_who_does_nothing_loses) {
+LEAGUE_TEST(Pong, APlayerWhoDoesNothingLoses) {
     PongGame game;
 
     // Make sure that the game really has started. Otherwise the loop below
     // would end at once, and the test would prove nothing.
-    CHECK(game.playing());
+    LEAGUE_CHECK(game.playing());
 
     // Always give a loop like this a limit. If the game had a bug and never
     // ended, the test would run for ever.
     int steps = 0;
     while (game.playing() && steps < 60 * 180) {
-        game.engine.step();
+        game.engine().step();
         ++steps;
     }
 
     // The computer has won, and we are back at the title.
-    CHECK(!game.playing());  // back at the title screen
+    LEAGUE_CHECK(!game.playing());  // back at the title screen
 
     // Start a second game, to see that everything was set up afresh.
     game.press("confirm");
-    CHECK(game.playing());  // and it can be played again
+    LEAGUE_CHECK(game.playing());  // and it can be played again
 }
 
 // Now play properly: a simple robot moves the paddle to follow the ball.
-TEST(pong, the_ball_can_be_returned_and_stays_in_the_court) {
+LEAGUE_TEST(Pong, TheBallCanBeReturnedAndStaysInTheCourt) {
     PongGame game;
 
     // How often we have hit the ball back.
@@ -106,9 +111,9 @@ TEST(pong, the_ball_can_be_returned_and_stays_in_the_court) {
 
         // Hold the key that brings us closer. If the ball is almost level with
         // us, hold neither, or the paddle would tremble.
-        game.engine.getInput().simulate("up", difference > 0.2f);
-        game.engine.getInput().simulate("down", difference < -0.2f);
-        game.engine.step();
+        game.engine().input().simulate("up", difference > 0.2f);
+        game.engine().input().simulate("down", difference < -0.2f);
+        game.engine().step();
 
         // That step may have ended the game, and then there is no ball to look
         // at.
@@ -118,8 +123,8 @@ TEST(pong, the_ball_can_be_returned_and_stays_in_the_court) {
 
         // Wherever it goes, the ball must not leave the court by more than one
         // step.
-        CHECK(std::abs(ball.x) <= 10.5f);
-        CHECK(std::abs(ball.y) <= 5.7f);
+        LEAGUE_CHECK(std::abs(ball.x) <= 10.5f);
+        LEAGUE_CHECK(std::abs(ball.y) <= 5.7f);
 
         // It was going left, and now it goes right, near our side. So we hit
         // it.
@@ -134,5 +139,5 @@ TEST(pong, the_ball_can_be_returned_and_stays_in_the_court) {
 
     // In half a minute, a robot that follows the ball should manage at least
     // three.
-    CHECK(returns >= 3);
+    LEAGUE_CHECK(returns >= 3);
 }
