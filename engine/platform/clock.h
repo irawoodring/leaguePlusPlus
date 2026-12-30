@@ -16,38 +16,39 @@
 
 namespace league {
 
-// Measures how much time has passed. Create one, and call restart() once per
+// Measures how much time has passed. Create one, and call Restart() once per
 // picture:
 //
 //     Clock clock;
-//     float seconds = clock.restart();
+//     float seconds = clock.Restart();
 //
 // This class is so short that its code is written here in the header, and it
 // needs no .cc file.
 class Clock {
-public:
-    // Returns the seconds since the last call (or since construction).
+ public:
+  // Returns the seconds since the last call (or since construction).
+  //
+  // Like pressing the button on a stopwatch that both reads and restarts it.
+  float Restart() {
+    // "auto" asks the compiler to work out the type. The real name of this
+    // one is std::chrono::steady_clock::time_point, and it adds nothing for
+    // a reader.
     //
-    // Like pressing the button on a stopwatch that both reads and restarts it.
-    float restart() {
-        // "auto" asks the compiler to work out the type. The real name of this
-        // one is std::chrono::steady_clock::time_point, and it adds nothing for
-        // a reader.
-        //
-        // A steady clock only ever moves forwards. The ordinary clock on your
-        // computer can jump, for example when daylight saving time begins.
-        const auto now = std::chrono::steady_clock::now();
+    // A steady clock only ever moves forwards. The ordinary clock on your
+    // computer can jump, for example when daylight saving time begins.
+    const auto now = std::chrono::steady_clock::now();
 
-        // Subtracting two moments gives a length of time. As a duration<float>,
-        // it is measured in seconds, with a fraction.
-        const std::chrono::duration<float> elapsed = now - last;
-        last = now;
-        return elapsed.count();
-    }
+    // Subtracting two moments gives a length of time. As a duration<float>,
+    // it is measured in seconds, with a fraction.
+    const std::chrono::duration<float> elapsed = now - last_;
+    last_ = now;
+    return elapsed.count();
+  }
 
-private:
-    // The moment of the last restart. It starts as the time the Clock was made.
-    std::chrono::steady_clock::time_point last = std::chrono::steady_clock::now();
+ private:
+  // The moment of the last restart. It starts as the time the Clock was made.
+  std::chrono::steady_clock::time_point last_ =
+      std::chrono::steady_clock::now();
 };
 
 }  // namespace league

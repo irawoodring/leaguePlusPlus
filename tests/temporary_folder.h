@@ -21,33 +21,33 @@ std::vector<std::string> ListFolder(const std::string& folder);
 //     TemporaryFolder folder;
 //     folder.Write("scripts/thing.lua", "return {}");
 class TemporaryFolder {
-public:
-    // Makes a folder with a name that nobody else is using.
-    TemporaryFolder();
+ public:
+  // Makes a folder with a name that nobody else is using.
+  TemporaryFolder();
 
-    // Deletes the folder. As this is a destructor, it happens even if the test
-    // fails.
-    ~TemporaryFolder();
+  // Deletes the folder. As this is a destructor, it happens even if the test
+  // fails.
+  ~TemporaryFolder();
 
-    // There must only be one owner of the folder. See window.h.
-    TemporaryFolder(const TemporaryFolder&) = delete;
-    TemporaryFolder& operator=(const TemporaryFolder&) = delete;
+  // There must only be one owner of the folder. See window.h.
+  TemporaryFolder(const TemporaryFolder&) = delete;
+  TemporaryFolder& operator=(const TemporaryFolder&) = delete;
 
-    // Copies another folder into this one, with everything that is in it.
-    void CopyFrom(const std::string& original) const;
+  // Copies another folder into this one, with everything that is in it.
+  void CopyFrom(const std::string& original) const;
 
-    // Writes a file, and replaces it if it is already there. If its name
-    // contains a folder, such as "levels/one.lua", that is created too.
-    void Write(const std::string& file, const std::string& text) const;
+  // Writes a file, and replaces it if it is already there. If its name
+  // contains a folder, such as "levels/one.lua", that is created too.
+  void Write(const std::string& file, const std::string& text) const;
 
-    // Deletes one file.
-    void Remove(const std::string& file) const;
+  // Deletes one file.
+  void Remove(const std::string& file) const;
 
-    // Returns where the folder is.
-    const std::string& path() const { return path_; }
+  // Returns where the folder is.
+  const std::string& path() const { return path_; }
 
-private:
-    std::string path_;
+ private:
+  std::string path_;
 };
 
 }  // namespace league

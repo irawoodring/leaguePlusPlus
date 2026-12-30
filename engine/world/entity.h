@@ -24,8 +24,9 @@
 #include <optional>
 #include <string>
 
-#include "math/shapes.h"
-#include "services/texture.h"
+#include "engine/math/shapes.h"
+#include "engine/math/vec2.h"
+#include "engine/services/texture.h"
 
 namespace league {
 
@@ -38,36 +39,36 @@ using EntityId = int;
 
 // Where something is, and how far it is turned. Every entity has one.
 struct Transform {
-    Vec2 position;
-    float rotation = 0;  // radians, counter-clockwise
+  Vec2 position;
+  float rotation = 0;  // radians, counter-clockwise
 };
 
 // A row of pictures in one image, shown one after another.
 struct Animation {
-    Rect firstFrame;  // later frames follow to the right in the image
-    int frames = 1;
+  Rect first_frame;  // later frames follow to the right in the image
+  int frames = 1;
 
-    // "Frames per second": how many of those pictures to show each second.
-    float fps = 8;
+  // "Frames per second": how many of those pictures to show each second.
+  float fps = 8;
 };
 
 // The component that makes an entity visible. A SPRITE is a flat picture that
 // can move around.
 struct Sprite {
-    const Texture* texture = nullptr;  // owned by Assets. Null draws a plain box.
-    Rect source;                       // used when there is no animation playing
-    Vec2 size{1, 1};                   // metres
-    int repeatX = 1;                   // draw this many copies side by side
-    Color tint;
-    bool flipX = false;
-    int layer = 0;  // higher layers are drawn on top
+  const Texture* texture = nullptr;  // owned by Assets. Null draws a plain box.
+  Rect source;                       // used when there is no animation playing
+  Vec2 size{1, 1};                   // metres
+  int repeat_x = 1;                  // draw this many copies side by side
+  Color tint;
+  bool flip_x = false;
+  int layer = 0;  // higher layers are drawn on top
 
-    // All the animations it knows, by name, such as "run" and "jump". Then the
-    // one playing now, and for how many seconds it has been playing. If
-    // "playing" is empty, we simply draw "source".
-    std::map<std::string, Animation> animations;
-    std::string playing;
-    float time = 0;
+  // All the animations it knows, by name, such as "run" and "jump". Then the
+  // one playing now, and for how many seconds it has been playing. If
+  // "playing" is empty, we simply draw "source".
+  std::map<std::string, Animation> animations;
+  std::string playing;
+  float time = 0;
 };
 
 // The ways in which a body can move.
@@ -79,12 +80,12 @@ struct Sprite {
 // - Kinematic: moves exactly as told, and nothing can push it. Use it for
 //              moving platforms.
 // - Dynamic:   falls, bounces and gets pushed. Use it for crates and players.
-enum class BodyType { Static, Kinematic, Dynamic };
+enum class BodyType { kStatic, kKinematic, kDynamic };
 
 // The outlines a body can have. A capsule is a tube with round ends, like a
 // pill. It is a popular shape for characters, because it slides smoothly over
 // small bumps.
-enum class BodyShape { Box, Circle, Capsule };
+enum class BodyShape { kBox, kCircle, kCapsule };
 
 // Owns a Box2D body, and destroys it when the entity goes away. It can be moved
 // but not copied, so an Entity can be moved but not copied too.
@@ -106,8 +107,8 @@ enum class BodyShape { Box, Circle, Capsule };
 // Usually C++ copies. To move something that has a name, we have to say so:
 //
 //     Entity coin;
-//     world.spawn(coin);             // Error! An Entity cannot be copied.
-//     world.spawn(std::move(coin));  // Fine. The world has it now.
+//     world.Spawn(coin);             // Error! An Entity cannot be copied.
+//     world.Spawn(std::move(coin));  // Fine. The world has it now.
 //
 // WHAT DOES std::move DO?
 // The name is misleading, because std::move does not move anything! It only
@@ -115,7 +116,7 @@ enum class BodyShape { Box, Circle, Capsule };
 // is inside". The function that receives it does the real moving.
 //
 // It also does not move an object to another place on the screen. That is a job
-// for Physics::teleport().
+// for Physics::Teleport().
 //
 // THREE RULES
 // - After std::move(x), do not use x again, unless you give it a new value
@@ -125,96 +126,96 @@ enum class BodyShape { Box, Circle, Capsule };
 // - Do not write "return std::move(x);" for a local variable. "return x;" is
 //   enough, and is often faster.
 class BodyHandle {
-public:
-    // Makes an empty handle, which owns nothing.
-    BodyHandle() = default;
+ public:
+  // Makes an empty handle, which owns nothing.
+  BodyHandle() = default;
 
-    // Takes ownership of a body that Box2D has just created.
-    explicit BodyHandle(b2BodyId bodyId) : id_(bodyId) {}
+  // Takes ownership of a body that Box2D has just created.
+  explicit BodyHandle(b2BodyId body_id) : id_(body_id) {}
 
-    // Destroys the body in Box2D's world, if there is one.
-    ~BodyHandle();
+  // Destroys the body in Box2D's world, if there is one.
+  ~BodyHandle();
 
-    // Take over the body of another handle, which is left with nothing, or with
-    // our old body.
-    //
-    // ADVANCED: you can skip these two functions for now. They are the "real
-    // moving" that is mentioned above. We have to write them ourselves, because
-    // only we know that a body must never have two owners.
-    //
-    // How to read "BodyHandle&& other":
-    // - One "&" is a reference to something that somebody still wants to keep.
-    // - Two "&" is a reference to something that may be emptied. It is what
-    //   std::move gives us. (It has nothing to do with the "&&" that means
-    //   "and".)
-    //
-    // The first function is the MOVE CONSTRUCTOR. It makes a new handle out of
-    // an old one:
-    //
-    //     BodyHandle b = std::move(a);
-    //
-    // The second is the MOVE ASSIGNMENT. It replaces a handle that already
-    // exists:
-    //
-    //     b = std::move(a);
-    //
-    // Since we wrote these, C++ no longer offers to copy a BodyHandle. That is
-    // just what we want, so we do not even need the "= delete" lines from
-    // window.h.
-    //
-    // "noexcept" promises that they never throw an exception. A std::vector
-    // looks for this promise. When it moves everything to a larger piece of
-    // memory, a failure half way would leave it in pieces.
-    BodyHandle(BodyHandle&& other) noexcept;
-    BodyHandle& operator=(BodyHandle&& other) noexcept;
+  // Take over the body of another handle, which is left with nothing, or with
+  // our old body.
+  //
+  // ADVANCED: you can skip these two functions for now. They are the "real
+  // moving" that is mentioned above. We have to write them ourselves, because
+  // only we know that a body must never have two owners.
+  //
+  // How to read "BodyHandle&& other":
+  // - One "&" is a reference to something that somebody still wants to keep.
+  // - Two "&" is a reference to something that may be emptied. It is what
+  //   std::move gives us. (It has nothing to do with the "&&" that means
+  //   "and".)
+  //
+  // The first function is the MOVE CONSTRUCTOR. It makes a new handle out of
+  // an old one:
+  //
+  //     BodyHandle b = std::move(a);
+  //
+  // The second is the MOVE ASSIGNMENT. It replaces a handle that already
+  // exists:
+  //
+  //     b = std::move(a);
+  //
+  // Since we wrote these, C++ no longer offers to copy a BodyHandle. That is
+  // just what we want, so we do not even need the "= delete" lines from
+  // window.h.
+  //
+  // "noexcept" promises that they never throw an exception. A std::vector
+  // looks for this promise. When it moves everything to a larger piece of
+  // memory, a failure half way would leave it in pieces.
+  BodyHandle(BodyHandle&& other) noexcept;
+  BodyHandle& operator=(BodyHandle&& other) noexcept;
 
-    // Returns Box2D's id for the body. It has no value if the body has not been
-    // created yet, and exists() tells you which.
-    b2BodyId id() const { return id_; }
-    bool exists() const { return B2_IS_NON_NULL(id_); }
+  // Returns Box2D's id for the body. It has no value if the body has not been
+  // created yet, and Exists() tells you which.
+  b2BodyId id() const { return id_; }
+  bool Exists() const { return B2_IS_NON_NULL(id_); }
 
-private:
-    b2BodyId id_ = b2_nullBodyId;
+ private:
+  b2BodyId id_ = b2_nullBodyId;
 };
 
 // The component that lets an entity move and collide. Physics reads these
 // values once, when it creates the real body. After that, use the functions in
 // Physics to change it.
 struct Body {
-    BodyType type = BodyType::Dynamic;
-    BodyShape shape = BodyShape::Box;
+  BodyType type = BodyType::kDynamic;
+  BodyShape shape = BodyShape::kBox;
 
-    // Physical size, in metres.
-    Vec2 size{1, 1};
+  // Physical size, in metres.
+  Vec2 size{1, 1};
 
-    // Its speed and direction at the start, in metres per second.
-    Vec2 velocity;
+  // Its speed and direction at the start, in metres per second.
+  Vec2 velocity;
 
-    // What the material is like:
-    // - density:  how heavy it is for its size
-    // - friction: 0 is ice, 1 is rubber
-    // - bounce:   0 is a sandbag, 1 is a perfect bouncy ball
-    float density = 1;
-    float friction = 0.6f;
-    float bounce = 0;
+  // What the material is like:
+  // - density:  how heavy it is for its size
+  // - friction: 0 is ice, 1 is rubber
+  // - bounce:   0 is a sandbag, 1 is a perfect bouncy ball
+  float density = 1;
+  float friction = 0.6f;
+  float bounce = 0;
 
-    // 0 makes it float, and 2 makes it fall twice as hard.
-    float gravityScale = 1;
+  // 0 makes it float, and 2 makes it fall twice as hard.
+  float gravity_scale = 1;
 
-    // Keeps it upright. Without this, a player would topple over like a
-    // skittle.
-    bool fixedRotation = false;
-    bool sensor = false;  // reports contacts, but nothing bumps into it
+  // Keeps it upright. Without this, a player would topple over like a
+  // skittle.
+  bool fixed_rotation = false;
+  bool sensor = false;  // reports contacts, but nothing bumps into it
 
-    // The real body inside Box2D. It is empty until Physics fills it in.
-    BodyHandle handle;
+  // The real body inside Box2D. It is empty until Physics fills it in.
+  BodyHandle handle;
 };
 
 // The component that gives an entity behaviour. It holds only the name of a Lua
 // file. The script layer does the rest, so this file does not need to know
 // anything about Lua.
 struct Script {
-    std::string name;  // "player" means scripts/player.lua
+  std::string name;  // "player" means scripts/player.lua
 };
 
 // An entity is a bag of optional parts. What it is made of decides what it
@@ -224,24 +225,24 @@ struct Script {
 // std::move(entity) to hand one over. See BodyHandle, further up, for what that
 // means.
 struct Entity {
-    EntityId id = 0;
+  EntityId id = 0;
 
-    // False once it has been destroyed. It is really removed a little later, in
-    // World::flush().
-    bool alive = true;
+  // False once it has been destroyed. It is really removed a little later, in
+  // World::Flush().
+  bool alive = true;
 
-    // A label chosen by the game, such as "coin". It lets a script ask "what
-    // did I just touch?".
-    std::string tag;
-    Transform transform;
-    Transform previous;  // where it was one step ago, for smooth drawing
+  // A label chosen by the game, such as "coin". It lets a script ask "what
+  // did I just touch?".
+  std::string tag;
+  Transform transform;
+  Transform previous;  // where it was one step ago, for smooth drawing
 
-    // The components. Each one may be there or not. Use it like this:
-    //
-    //     if (entity.sprite) entity.sprite->flipX = true;
-    std::optional<Sprite> sprite;
-    std::optional<Body> body;
-    std::optional<Script> script;
+  // The components. Each one may be there or not. Use it like this:
+  //
+  //     if (entity.sprite) entity.sprite->flip_x = true;
+  std::optional<Sprite> sprite;
+  std::optional<Body> body;
+  std::optional<Script> script;
 };
 
 }  // namespace league

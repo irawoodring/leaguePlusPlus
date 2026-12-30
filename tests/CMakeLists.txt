@@ -26,9 +26,6 @@ add_executable(engine_tests
 # The tests use the engine, just as a game does.
 target_link_libraries(engine_tests PRIVATE engine)
 
-# So that #include "pong.h" works.
-target_include_directories(engine_tests PRIVATE ${PROJECT_SOURCE_DIR}/samples/pong)
-
 # Tell the tests where to find the games' files.
 target_compile_definitions(engine_tests PRIVATE
     PLATFORMER_FOLDER="${PROJECT_SOURCE_DIR}/samples/platformer"

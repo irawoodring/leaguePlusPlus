@@ -1,0 +1,37 @@
+# L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+# File: .clang-format
+#
+# Settings for clang-format, a program that lays out C++ code: spaces, line
+# breaks and braces. Run it with:
+#
+#     clang-format -i engine/core/engine.cc
+#
+# Many editors run it for you whenever you save. So nobody has to argue about
+# where a bracket goes.
+
+# Everything follows https://google.github.io/styleguide/cppguide.html
+BasedOnStyle: Google
+Standard: c++20
+
+# Always put braces around the body of an if or a loop. Without them, it is easy
+# to add a second line that looks as if it belongs to the if, but does not.
+InsertBraces: true
+
+# Write "Type* name", even if a file does it differently.
+DerivePointerAlignment: false
+
+# The text of a comment is written by people. Leave its line breaks alone.
+ReflowComments: Never
+
+# The order of the groups of #include lines: headers in C, C++ itself, other
+# libraries, and then our own. sol2 needs a rule, because its name looks like a
+# part of C++. The header that belongs to a .cc file always comes first.
+IncludeCategories:
+  - Regex: "^<sol/.*>"
+    Priority: 3
+  - Regex: "^<.*\\.h>"
+    Priority: 1
+  - Regex: "^<.*"
+    Priority: 2
+  - Regex: ".*"
+    Priority: 4

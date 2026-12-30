@@ -21,12 +21,12 @@ namespace league {
 //
 // "void" means that the function gives nothing back. std::string is a piece of
 // text, and passing it by const reference avoids copying all its letters.
-void logInfo(const std::string& message);
+void LogInfo(const std::string& message);
 
 // Writes a message about something that went wrong. It is separate from
-// logInfo() so that errors stand out, and so that the tests can search for
+// LogInfo() so that errors stand out, and so that the tests can search for
 // them.
-void logError(const std::string& message);
+void LogError(const std::string& message);
 
 }  // namespace league
 

@@ -10,12 +10,12 @@
 #define LEAGUE_SAMPLES_PONG_PONG_H_
 #include <memory>
 
-#include "core/scene.h"
+#include "engine/core/scene.h"
 
 namespace pong {
 
 // Returns Pong's first scene: the title screen.
-std::unique_ptr<league::Scene> makePong();
+std::unique_ptr<league::Scene> MakePong();
 
 }  // namespace pong
 

@@ -20,28 +20,28 @@ namespace league {
 // Other parts of the engine hold a "const Texture*". Such a pointer means "I am
 // using this, but I do not own it". Only the owner may delete it.
 class Texture {
-public:
-    // Takes ownership of an SDL texture, which must not be freed by anyone
-    // else.
-    //
-    // "explicit" stops C++ from turning an SDL_Texture* into a Texture behind
-    // our back. Taking ownership of something should always be written out on
-    // purpose.
-    explicit Texture(SDL_Texture* texture);
+ public:
+  // Takes ownership of an SDL texture, which must not be freed by anyone
+  // else.
+  //
+  // "explicit" stops C++ from turning an SDL_Texture* into a Texture behind
+  // our back. Taking ownership of something should always be written out on
+  // purpose.
+  explicit Texture(SDL_Texture* texture);
 
-    // Frees the picture on the graphics card.
-    ~Texture();
+  // Frees the picture on the graphics card.
+  ~Texture();
 
-    // There is only one owner, so the picture is freed exactly once.
-    Texture(const Texture&) = delete;
-    Texture& operator=(const Texture&) = delete;
+  // There is only one owner, so the picture is freed exactly once.
+  Texture(const Texture&) = delete;
+  Texture& operator=(const Texture&) = delete;
 
-    // Returns the real SDL texture, for the Renderer to pass to SDL. This
-    // object still owns it.
-    SDL_Texture* handle() const { return texture; }
+  // Returns the real SDL texture, for the Renderer to pass to SDL. This
+  // object still owns it.
+  SDL_Texture* handle() const { return texture_; }
 
-private:
-    SDL_Texture* texture;
+ private:
+  SDL_Texture* texture_;
 };
 
 }  // namespace league

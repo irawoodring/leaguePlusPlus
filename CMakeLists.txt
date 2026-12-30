@@ -85,8 +85,9 @@ add_library(engine STATIC
     engine/script/prefab.cc
     engine/script/script_scene.cc)
 
-# Where to look for our headers. It lets us write "math/vec2.h" anywhere.
-target_include_directories(engine PUBLIC engine)
+# Where to look for our headers. Every path starts from the project's own
+# folder, so we can write "engine/math/vec2.h" anywhere.
+target_include_directories(engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 # LINKING joins the pieces of compiled code together. PUBLIC means that games
 # get to see this library too. That is needed for every library that our headers

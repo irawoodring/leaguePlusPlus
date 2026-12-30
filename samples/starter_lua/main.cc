@@ -10,26 +10,27 @@
 #include <memory>
 #include <string>
 
-#include "core/engine.h"
-#include "script/script_scene.h"
+#include "engine/core/engine.h"
+#include "engine/core/scene.h"
+#include "engine/script/script_scene.h"
 
 // The names that we use from the engine. See pong.cc for an explanation.
 using league::Config;
+using league::RunGame;
 using league::Scene;
 using league::ScriptScene;
-using league::runGame;
 
 // Returns the first scene, which runs the scripts in this folder.
-static std::unique_ptr<Scene> makeFirstScene() {
-    return std::make_unique<ScriptScene>(GAME_FOLDER, "level1");
+static std::unique_ptr<Scene> MakeFirstScene() {
+  return std::make_unique<ScriptScene>(GAME_FOLDER, "level1");
 }
 
 int main(int argc, char** argv) {
-    Config config;
-    config.title = "My game";
+  Config config;
+  config.title = "My game";
 
-    // Put your pictures and sounds in a folder called "assets", beside this
-    // file. GAME_FOLDER comes from CMakeLists.txt.
-    config.assetFolder = std::string(GAME_FOLDER) + "/assets";
-    return runGame(config, makeFirstScene, argc, argv);
+  // Put your pictures and sounds in a folder called "assets", beside this
+  // file. GAME_FOLDER comes from CMakeLists.txt.
+  config.asset_folder = std::string(GAME_FOLDER) + "/assets";
+  return RunGame(config, MakeFirstScene, argc, argv);
 }

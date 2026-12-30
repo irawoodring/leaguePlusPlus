@@ -1,0 +1,68 @@
+# L.E.A.G.U.E (Laker Educationally Accessible Game Unraveling Engine)
+# File: .clang-tidy
+#
+# Settings for clang-tidy, a program that reads our code and points out
+# problems. These ones check the names and habits of Google's style guide:
+# https://google.github.io/styleguide/cppguide.html
+#
+# clang-tidy cannot check every rule. Reading the guide still helps!
+
+Checks: >
+  -*,
+  google-*,
+  misc-non-private-member-variables-in-classes,
+  modernize-use-nullptr,
+  modernize-use-override,
+  readability-braces-around-statements,
+  readability-identifier-naming
+
+# Every problem stops the check, or else nobody would look at them.
+WarningsAsErrors: "*"
+
+# Look at our own headers, but not at those of the libraries.
+HeaderFilterRegex: "/(engine|samples|tests|assignments)/.*\\.h$"
+ExcludeHeaderFilterRegex: "/_deps/"
+
+CheckOptions:
+  # Structs may have public members, even if they have functions as well.
+  misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic: true
+
+  # MyType, and T for the type in a template.
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.TypeAliasCase: CamelCase
+  readability-identifier-naming.TypeTemplateParameterCase: CamelCase
+
+  # DoSomething(). A function that only reads or changes one member may be
+  # called size() or set_size(), like the member itself.
+  readability-identifier-naming.FunctionCase: CamelCase
+  readability-identifier-naming.FunctionIgnoredRegexp: "^main$"
+  readability-identifier-naming.MethodCase: CamelCase
+  readability-identifier-naming.MethodIgnoredRegexp: "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+
+  # my_variable, and my_member_ in a class.
+  readability-identifier-naming.VariableCase: lower_case
+  readability-identifier-naming.ParameterCase: lower_case
+  readability-identifier-naming.MemberCase: lower_case
+  readability-identifier-naming.PrivateMemberCase: lower_case
+  readability-identifier-naming.PrivateMemberSuffix: "_"
+  readability-identifier-naming.ProtectedMemberCase: lower_case
+  readability-identifier-naming.ProtectedMemberSuffix: "_"
+
+  # kMyConstant, for values that never change.
+  readability-identifier-naming.ConstexprVariableCase: CamelCase
+  readability-identifier-naming.ConstexprVariablePrefix: "k"
+  readability-identifier-naming.GlobalConstantCase: CamelCase
+  readability-identifier-naming.GlobalConstantPrefix: "k"
+  readability-identifier-naming.StaticConstantCase: CamelCase
+  readability-identifier-naming.StaticConstantPrefix: "k"
+  readability-identifier-naming.ClassConstantCase: CamelCase
+  readability-identifier-naming.ClassConstantPrefix: "k"
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.EnumConstantPrefix: "k"
+
+  # my_namespace, and LEAGUE_MY_MACRO.
+  readability-identifier-naming.NamespaceCase: lower_case
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
+  readability-identifier-naming.MacroDefinitionIgnoredRegexp: "^LEAGUE_[A-Z0-9_]+_H_$"

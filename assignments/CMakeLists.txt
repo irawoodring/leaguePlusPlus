@@ -16,9 +16,6 @@ add_executable(assignment_tests
     tests/test_assignment3.cc
     ${PROJECT_SOURCE_DIR}/samples/pong/pong.cc)
 target_link_libraries(assignment_tests PRIVATE engine)
-target_include_directories(assignment_tests PRIVATE
-    ${PROJECT_SOURCE_DIR}/tests
-    ${PROJECT_SOURCE_DIR}/samples/pong)
 target_compile_definitions(assignment_tests PRIVATE
     PLATFORMER_FOLDER="${PROJECT_SOURCE_DIR}/samples/platformer"
     PONG_FOLDER="${PROJECT_SOURCE_DIR}/samples/pong"

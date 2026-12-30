@@ -34,51 +34,51 @@ namespace league {
 // otherwise. Use a class when an object has rules to protect. Use a struct for
 // plain data, like Vec2.
 class Window {
-public:
-    // Opens a window with this title and size, in pixels. A headless window
-    // never appears on screen, which is what tests use. Throws
-    // std::runtime_error if the window cannot be opened.
-    //
-    // This is the constructor. It has the same name as the class, and no return
-    // type. Everything after "public:" may be used by other code.
-    Window(const std::string& title, int width, int height, bool headless);
+ public:
+  // Opens a window with this title and size, in pixels. A headless window
+  // never appears on screen, which is what tests use. Throws
+  // std::runtime_error if the window cannot be opened.
+  //
+  // This is the constructor. It has the same name as the class, and no return
+  // type. Everything after "public:" may be used by other code.
+  Window(const std::string& title, int width, int height, bool headless);
 
-    // Closes the window, and shuts SDL down.
-    //
-    // This is the destructor. It is named with a ~ and runs automatically. You
-    // never call it yourself.
-    ~Window();
+  // Closes the window, and shuts SDL down.
+  //
+  // This is the destructor. It is named with a ~ and runs automatically. You
+  // never call it yourself.
+  ~Window();
 
-    // These two lines forbid COPYING. If a Window could be copied, two objects
-    // would hold the same real window, and both would try to close it. "=
-    // delete" turns that mistake into an error when compiling, not a crash when
-    // playing.
-    Window(const Window&) = delete;
-    Window& operator=(const Window&) = delete;
+  // These two lines forbid COPYING. If a Window could be copied, two objects
+  // would hold the same real window, and both would try to close it. "=
+  // delete" turns that mistake into an error when compiling, not a crash when
+  // playing.
+  Window(const Window&) = delete;
+  Window& operator=(const Window&) = delete;
 
-    // Returns SDL's own window, which the Renderer needs in order to draw. The
-    // Window still owns it, so never close it yourself.
-    //
-    // The star makes this a POINTER: it holds the address of something, rather
-    // than the thing itself. "const" after the brackets promises that calling
-    // the function does not change the Window.
-    SDL_Window* handle() const { return window; }
+  // Returns SDL's own window, which the Renderer needs in order to draw. The
+  // Window still owns it, so never close it yourself.
+  //
+  // The star makes this a POINTER: it holds the address of something, rather
+  // than the thing itself. "const" after the brackets promises that calling
+  // the function does not change the Window.
+  SDL_Window* handle() const { return window_; }
 
-    // Return the size in pixels, and whether the window is hidden.
-    int width() const { return w; }
-    int height() const { return h; }
-    bool headless() const { return hidden; }
+  // Return the size in pixels, and whether the window is hidden.
+  int width() const { return width_; }
+  int height() const { return height_; }
+  bool headless() const { return headless_; }
 
-private:
-    // The real window. nullptr means "points at nothing", which is the safe
-    // starting value for a pointer.
-    //
-    // Only the functions of this class may touch what is below. Other code
-    // cannot swap the window for another, or change the size without us
-    // knowing.
-    SDL_Window* window = nullptr;
-    int w, h;
-    bool hidden;
+ private:
+  // The real window. nullptr means "points at nothing", which is the safe
+  // starting value for a pointer.
+  //
+  // Only the functions of this class may touch what is below. Other code
+  // cannot swap the window for another, or change the size without us
+  // knowing.
+  SDL_Window* window_ = nullptr;
+  int width_, height_;
+  bool headless_;
 };
 
 }  // namespace league

@@ -4,7 +4,7 @@
 // Adding, finding and removing entities.
 
 // This also includes entity.h, where BodyHandle is described.
-#include "world/world.h"
+#include "engine/world/world.h"
 
 // The full Box2D library, which is needed to destroy bodies.
 #include <box2d/box2d.h>
@@ -14,14 +14,20 @@
 // <iterator> has std::back_inserter, and <utility> has std::exchange, std::move
 // and std::swap. All of them are used below.
 #include <iterator>
+#include <string>
 #include <utility>
+#include <vector>
+
+#include "engine/world/entity.h"
 
 namespace league {
 
 // The body may already be gone, if the whole physics world was destroyed first.
 // So ask Box2D whether it still exists.
 BodyHandle::~BodyHandle() {
-    if (b2Body_IsValid(id_)) b2DestroyBody(id_);
+  if (b2Body_IsValid(id_)) {
+    b2DestroyBody(id_);
+  }
 }
 
 // The move constructor. It takes the body, and leaves the other handle empty.
@@ -55,44 +61,50 @@ BodyHandle::BodyHandle(BodyHandle&& other) noexcept
 //
 // "return *this" gives back the object itself, as with "+=" in vec2.h.
 BodyHandle& BodyHandle::operator=(BodyHandle&& other) noexcept {
-    std::swap(id_, other.id_);  // `other` now destroys our old body
-    return *this;
+  std::swap(id_, other.id_);  // `other` now destroys our old body
+  return *this;
 }
 
-// "nextId++" uses the number, and then adds one to it. So every entity gets a
+// "next_id_++" uses the number, and then adds one to it. So every entity gets a
 // different id: 1, 2, 3, and so on.
-EntityId World::spawn(Entity entity) {
-    entity.id = nextId++;
+EntityId World::Spawn(Entity entity) {
+  entity.id = next_id_++;
 
-    // It was in the same place one step ago, as far as drawing is concerned.
-    entity.previous = entity.transform;
+  // It was in the same place one step ago, as far as drawing is concerned.
+  entity.previous = entity.transform;
 
-    // Join the queue. "entity" is a variable of this function, and it would be
-    // gone at the closing bracket anyway. So we let the vector take what is
-    // inside.
-    //
-    // We must use std::move, because an Entity cannot be copied. Without it,
-    // the compiler refuses. BodyHandle, in entity.h, explains why.
-    pending.push_back(std::move(entity));
+  // Join the queue. "entity" is a variable of this function, and it would be
+  // gone at the closing bracket anyway. So we let the vector take what is
+  // inside.
+  //
+  // We must use std::move, because an Entity cannot be copied. Without it,
+  // the compiler refuses. BodyHandle, in entity.h, explains why.
+  pending_.push_back(std::move(entity));
 
-    // From here on, we must not use "entity", because it has been emptied. That
-    // is why we ask the vector for the id. back() is the last item in it, which
-    // is the one we just added.
-    return pending.back().id;
+  // From here on, we must not use "entity", because it has been emptied. That
+  // is why we ask the vector for the id. back() is the last item in it, which
+  // is the one we just added.
+  return pending_.back().id;
 }
 
-// An if can both make a variable and test it. If find() returns null, there is
+// An if can both make a variable and test it. If Find() returns null, there is
 // nothing to do.
 //
-// We only mark the entity here. It is removed in flush().
-void World::destroy(EntityId id) {
-    if (Entity* entity = find(id)) entity->alive = false;
+// We only mark the entity here. It is removed in Flush().
+void World::Destroy(EntityId id) {
+  if (Entity* entity = Find(id)) {
+    entity->alive = false;
+  }
 }
 
 // Used when changing to another level.
-void World::clear() {
-    for (Entity& e : active) e.alive = false;
-    for (Entity& e : pending) e.alive = false;
+void World::Clear() {
+  for (Entity& e : active_) {
+    e.alive = false;
+  }
+  for (Entity& e : pending_) {
+    e.alive = false;
+  }
 }
 
 // Returns the entity with this id from a list sorted by id, or null.
@@ -105,48 +117,57 @@ void World::clear() {
 //
 // lower_bound finds the first entity whose id is not smaller than ours. That is
 // either the one we want, or proof that it is not there.
-static Entity* findIn(std::vector<Entity>& list, EntityId id) {
-    const auto found = std::ranges::lower_bound(list, id, {}, &Entity::id);  // binary search
-    if (found == list.end() || found->id != id || !found->alive) return nullptr;
+static Entity* FindIn(std::vector<Entity>& list, EntityId id) {
+  const auto found =
+      std::ranges::lower_bound(list, id, {}, &Entity::id);  // binary search
+  if (found == list.end() || found->id != id || !found->alive) {
+    return nullptr;
+  }
 
-    // "*found" is the entity at this position, and "&" takes its address.
-    // Together they turn an iterator into an ordinary pointer.
-    return &*found;
+  // "*found" is the entity at this position, and "&" takes its address.
+  // Together they turn an iterator into an ordinary pointer.
+  return &*found;
 }
 
 // Look in the main list first, and then among those still waiting.
-Entity* World::find(EntityId id) {
-    // Most entities are in here, so it makes sense to try this one first.
-    if (Entity* entity = findIn(active, id)) return entity;
-    return findIn(pending, id);
+Entity* World::Find(EntityId id) {
+  // Most entities are in here, so it makes sense to try this one first.
+  if (Entity* entity = FindIn(active_, id)) {
+    return entity;
+  }
+  return FindIn(pending_, id);
 }
 
 // Tags are in no special order, so here we do have to look at every entity. The
 // outer loop goes through the two lists, using a pointer to each.
-Entity* World::findTag(const std::string& tag) {
-    for (std::vector<Entity>* list : {&active, &pending})
-        for (Entity& e : *list)
-            if (e.alive && e.tag == tag) return &e;
-    return nullptr;
+Entity* World::FindTag(const std::string& tag) {
+  for (std::vector<Entity>* list : {&active_, &pending_}) {
+    for (Entity& e : *list) {
+      if (e.alive && e.tag == tag) {
+        return &e;
+      }
+    }
+  }
+  return nullptr;
 }
 
 // Move everybody who is waiting onto the end of the main list. They all have
 // higher ids than anyone already there, so the list stays in order.
-void World::flush() {
-    // This is a cousin of std::move, and this one really does move things! It
-    // goes through a whole list, and moves every item in it. std::back_inserter
-    // means "add each one at the end of this list".
-    //
-    // Afterwards, "pending" is as long as before, but its entities are empty
-    // shells. So the next thing to do is to throw those away.
-    std::ranges::move(pending, std::back_inserter(active));
+void World::Flush() {
+  // This is a cousin of std::move, and this one really does move things! It
+  // goes through a whole list, and moves every item in it. std::back_inserter
+  // means "add each one at the end of this list".
+  //
+  // Afterwards, "pending_" is as long as before, but its entities are empty
+  // shells. So the next thing to do is to throw those away.
+  std::ranges::move(pending_, std::back_inserter(active_));
 
-    // Now the queue is really empty.
-    pending.clear();
+  // Now the queue is really empty.
+  pending_.clear();
 
-    // Remove every entity for which the small function (a lambda) says true.
-    // Their destructors run now, which also destroys their bodies.
-    std::erase_if(active, [](const Entity& e) { return !e.alive; });
+  // Remove every entity for which the small function (a lambda) says true.
+  // Their destructors run now, which also destroys their bodies.
+  std::erase_if(active_, [](const Entity& e) { return !e.alive; });
 }
 
 }  // namespace league

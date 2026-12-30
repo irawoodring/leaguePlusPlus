@@ -612,7 +612,7 @@ A **definition** has a body in `{ }`. It keeps that promise.
 
 ```cpp
 // engine/platform/log.cc
-#include "platform/log.h"
+#include "engine/platform/log.h"
 #include <iostream>
 ```
 
@@ -1701,7 +1701,7 @@ target_link_libraries(pong PRIVATE engine)
 target_include_directories(engine PUBLIC engine)
 ```
 
-"Look for headers in the `engine` folder." That is why we can write `#include "math/vec2.h"`.
+"Look for headers in the `engine` folder." That is why we can write `#include "engine/math/vec2.h"`.
 
 ---
 
