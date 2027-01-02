@@ -124,6 +124,15 @@ target_link_libraries(starter_lua PRIVATE engine)
 target_compile_definitions(starter_lua PRIVATE
     GAME_FOLDER="${CMAKE_CURRENT_SOURCE_DIR}/samples/starter_lua")
 
+# The six game loop samples from Week 1. Each draws one bouncing ball, and only
+# the loop changes. They use SDL3 directly, without the engine.
+foreach(loop_sample
+        loop1_variable loop2_clamped loop3_fixed_one
+        loop4_accumulator loop5_event_driven loop6_threads)
+    add_executable(${loop_sample} samples/game_loops/${loop_sample}.cc)
+    target_link_libraries(${loop_sample} PRIVATE SDL3::SDL3 project_options)
+endforeach()
+
 # Finally, the tests, which have a recipe of their own.
 enable_testing()
 add_subdirectory(tests)
